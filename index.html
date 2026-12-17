@@ -22,11 +22,23 @@
     body { transition: background-color 0.2s, color 0.2s; }
     .stage-btn { transition: all 0.15s ease; user-select: none; }
     .stage-btn:active { transform: scale(0.95); }
-    .board-scroll::-webkit-scrollbar { height: 10px; width: 8px; }
-    .board-scroll::-webkit-scrollbar-thumb { background: rgba(100,116,139,0.35); border-radius: 999px; }
-    .board-scroll::-webkit-scrollbar-track { background: transparent; }
     .card-shadow { box-shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04); }
     .dark .card-shadow { box-shadow: 0 1px 3px rgba(0,0,0,0.35); }
+    .donut-slice {
+      transition: transform 0.2s ease, opacity 0.2s ease, filter 0.2s ease;
+      transform-origin: 110px 110px;
+      cursor: pointer;
+    }
+    .donut-slice.is-hovered {
+      transform: scale(1.045);
+      filter: drop-shadow(0 2px 6px rgba(0,0,0,0.18));
+    }
+    .donut-slice.is-dimmed {
+      opacity: 0.35;
+    }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-thumb { background: rgba(100,116,139,0.35); border-radius: 999px; }
+    ::-webkit-scrollbar-track { background: transparent; }
   </style>
 </head>
 <body class="bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen antialiased">
@@ -92,7 +104,7 @@
   <div id="app-screen" class="hidden min-h-screen flex flex-col">
     <!-- HEADER -->
     <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur border-b border-slate-200 dark:border-slate-800">
-      <div class="max-w-[1600px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
         <div class="flex items-center gap-4 min-w-0">
           <div class="flex items-center gap-2.5 shrink-0">
             <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold">D</div>
@@ -107,22 +119,22 @@
           <!-- NAV TABS -->
           <nav class="hidden sm:flex items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-xl text-xs font-semibold">
             <button data-view="board" class="view-tab px-3.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 shadow-sm flex items-center gap-1.5">
-              Долги <span id="tab-debts-badge" class="px-1.5 py-0.2 rounded-full text-[10px] bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">0</span>
+              Долги <span id="tab-debts-badge" class="px-1.5 rounded-full text-[10px] bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">0</span>
             </button>
             <button data-view="completed" class="view-tab px-3.5 py-1.5 rounded-lg text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-              Выполненные <span id="tab-done-badge" class="px-1.5 py-0.2 rounded-full text-[10px] bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300">0</span>
+              Выполненные <span id="tab-done-badge" class="px-1.5 rounded-full text-[10px] bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300">0</span>
             </button>
           </nav>
         </div>
 
         <div class="flex items-center gap-2">
-          <button id="btn-export" class="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 hidden lg:inline-flex">Экспорт</button>
-          <label class="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer hidden lg:inline-flex">
+          <button id="btn-export" class="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 hidden md:inline-flex">Экспорт</button>
+          <label class="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer hidden md:inline-flex">
             Импорт
             <input id="input-import" type="file" accept=".json" class="hidden" />
           </label>
           <button id="btn-theme" title="Тема" class="w-9 h-9 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center text-sm">🌙</button>
-          <span id="user-label" class="hidden md:inline text-xs text-slate-500 dark:text-slate-400 max-w-[140px] truncate pl-1"></span>
+          <span id="user-label" class="hidden lg:inline text-xs text-slate-500 dark:text-slate-400 max-w-[150px] truncate pl-1"></span>
           <button id="btn-logout" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700">Выйти</button>
         </div>
       </div>
@@ -145,7 +157,39 @@
     </div>
 
     <!-- BOARD VIEW (ДОЛГИ) -->
-    <main id="view-board" class="flex-1 flex flex-col max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-5 gap-4">
+    <main id="view-board" class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
+      <!-- PROGRESS DONUT CARD -->
+      <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-6 card-shadow">
+        <div class="flex flex-col md:flex-row items-center gap-6">
+          <!-- SVG DONUT -->
+          <div class="relative shrink-0 w-[220px] h-[220px] flex items-center justify-center">
+            <svg id="debt-donut" viewBox="0 0 220 220" class="w-full h-full"></svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center px-6">
+              <div id="donut-center-pct" class="text-2xl font-extrabold leading-none text-slate-900 dark:text-white">0%</div>
+              <div id="donut-center-label" class="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-1.5 leading-tight">Нет работ</div>
+              <div id="donut-center-sub" class="text-[10px] text-slate-400 mt-0.5"></div>
+            </div>
+          </div>
+
+          <!-- LEGEND & SUMMARY -->
+          <div class="flex-1 w-full min-w-0 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-base font-bold">Прогресс закрытия долгов</h2>
+                <p id="donut-subtitle" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  Наведите на сектор диаграммы, чтобы увидеть дисциплину и долю от всех работ
+                </p>
+              </div>
+              <div id="donut-ratio-pill" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold">
+                Долг: <span id="stat-debt-pct">0%</span> · Выполнено: <span id="stat-done-pct" class="text-emerald-600 dark:text-emerald-400">0%</span>
+              </div>
+            </div>
+
+            <div id="donut-legend" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-[168px] overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+      </section>
+
       <!-- TOP BAR -->
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-2.5">
@@ -171,12 +215,12 @@
         </div>
       </div>
 
-      <!-- COLUMNS BOARD -->
-      <div id="columns-container" class="board-scroll flex gap-4 overflow-x-auto pb-4 items-start min-h-[60vh]"></div>
+      <!-- VERTICAL DISCIPLINE LIST (СВЕРХУ ВНИЗ) -->
+      <div id="columns-container" class="flex flex-col gap-3.5 pb-10"></div>
     </main>
 
     <!-- COMPLETED VIEW (ВЫПОЛНЕННЫЕ) -->
-    <main id="view-completed" class="hidden flex-1 max-w-[1400px] w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
+    <main id="view-completed" class="hidden flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
       <section class="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
         <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 card-shadow">
           <div class="text-xs text-slate-500 dark:text-slate-400">Всего закрыто</div>
@@ -207,13 +251,13 @@
         </select>
       </div>
 
-      <div id="completed-container" class="space-y-3"></div>
+      <div id="completed-container" class="space-y-3 pb-10"></div>
     </main>
   </div>
 
   <!-- MODAL: START WORK -->
   <div id="work-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-xl">
+    <div class="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-xl max-h-[92vh] overflow-y-auto">
       <h3 class="text-lg font-bold mb-4">Начать новую работу</h3>
       <form id="work-form" class="space-y-3.5">
         <div>
@@ -225,6 +269,25 @@
           <input id="work-title" type="text" required placeholder="Например: ЛР1, ПР2, ИРЗ 1"
             class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
         </div>
+
+        <!-- 5-POINT DIFFICULTY -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="block text-xs font-medium text-slate-500">Сложность (1–5)</label>
+            <span id="diff-hint-label" class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400">3 — Лаба</span>
+          </div>
+          <div id="diff-picker" class="grid grid-cols-5 gap-2">
+            <button type="button" data-diff="1" class="diff-btn py-2 rounded-xl border text-sm font-bold transition">1</button>
+            <button type="button" data-diff="2" class="diff-btn py-2 rounded-xl border text-sm font-bold transition">2</button>
+            <button type="button" data-diff="3" class="diff-btn py-2 rounded-xl border text-sm font-bold transition">3</button>
+            <button type="button" data-diff="4" class="diff-btn py-2 rounded-xl border text-sm font-bold transition">4</button>
+            <button type="button" data-diff="5" class="diff-btn py-2 rounded-xl border text-sm font-bold transition">5</button>
+          </div>
+          <p class="text-[10px] text-slate-400 mt-1.5 leading-snug">
+            Пример: 1 — обычное ДЗ · 2 — практика · 3 — лаба · 4 — контрольная · 5 — ИРЗ/проект (ставьте свою оценку)
+          </p>
+        </div>
+
         <div>
           <label class="block text-xs font-medium text-slate-500 mb-1">Пресет этапов</label>
           <select id="work-preset" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
@@ -266,7 +329,7 @@
       <form id="subject-form" class="space-y-3">
         <input id="subj-id" type="hidden" />
         <div>
-          <label class="block text-xs font-medium text-slate-500 mb-1">Короткое название (заголовок колонки)</label>
+          <label class="block text-xs font-medium text-slate-500 mb-1">Короткое название (заголовок)</label>
           <input id="subj-short" type="text" required placeholder="ТОР"
             class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
         </div>
@@ -282,6 +345,23 @@
       </form>
     </div>
   </div>
+
+  <!-- MODAL: CUSTOM CONFIRM DELETE -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-xl space-y-4">
+      <div>
+        <h3 id="confirm-title" class="text-base font-bold">Подтвердите удаление</h3>
+        <p id="confirm-text" class="text-xs text-slate-500 dark:text-slate-400 mt-1">Действие нельзя отменить.</p>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button type="button" id="confirm-cancel" class="px-4 py-2 rounded-xl text-xs font-medium border border-slate-200 dark:border-slate-700">Отмена</button>
+        <button type="button" id="confirm-ok" class="px-4 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white">Удалить</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FLOATING TOOLTIP FOR DONUT -->
+  <div id="donut-tooltip" class="hidden fixed z-40 pointer-events-none px-3 py-2 rounded-xl bg-slate-900 text-white text-[11px] shadow-lg border border-slate-700 max-w-[220px]"></div>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
@@ -301,25 +381,49 @@
       setDoc
     } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
-   const firebaseConfig = {
-  apiKey: "AIzaSyCwZGRS_oFCcgNj71LTlerIoFxOa02UvPw",
-  authDomain: "deadline-a9580.firebaseapp.com",
-  databaseURL: "https://deadline-a9580-default-rtdb.europe-west1.firebasedatabase.app",
-  projectId: "deadline-a9580",
-  storageBucket: "deadline-a9580.firebasestorage.app",
-  messagingSenderId: "248970818138",
-  appId: "1:248970818138:web:59a2704a59b2be7a645e63",
-  measurementId: "G-BGQ78Z57WS"
-};
-
+    // Если меняли apiKey вручную на GitHub — сохраните свой рабочий блок firebaseConfig!
+  const firebaseConfig = {
+    apiKey: "AIzaSyCwZGRS_oFCcgNj71LTlerIoFxOa02UvPw",
+    authDomain: "deadline-a9580.firebaseapp.com",
+    databaseURL: "https://deadline-a9580-default-rtdb.europe-west1.firebasedatabase.app",
+    projectId: "deadline-a9580",
+    storageBucket: "deadline-a9580.firebasestorage.app",
+    messagingSenderId: "248970818138",
+    appId: "1:248970818138:web:59a2704a59b2be7a645e63",
+    measurementId: "G-BGQ78Z57WS"
+  };
 
     const APP_ID = firebaseConfig.projectId;
-    const LOCAL_KEY = "deadline_debts_v2";
+    const LOCAL_KEY = "deadline_debts_v3";
+
+    const SUBJ_PALETTE = [
+      "#6366f1", "#f59e0b", "#ec4899", "#0ea5e9", "#8b5cf6",
+      "#f97316", "#14b8a6", "#e11d48", "#84cc16", "#06b6d4",
+      "#a855f7", "#eab308"
+    ];
+    const DONE_COLOR = "#10b981";
+
+    const DIFF_LABELS = {
+      1: "ДЗ обычное",
+      2: "Практика",
+      3: "Лаба",
+      4: "Контрольная",
+      5: "ИРЗ / проект"
+    };
+    const DIFF_BADGE_CLASSES = {
+      1: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300",
+      2: "bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300",
+      3: "bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300",
+      4: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300",
+      5: "bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300"
+    };
 
     let auth = null, db = null, currentUser = null, isDemo = false, saveTimer = null;
-    let activeView = "board";
     let onlyDebts = false;
     let doneFilterSubj = "all";
+    let selectedDiff = 3;
+    let pendingConfirmAction = null;
+    let currentDonutData = [];
     let state = null;
 
     const uid = () => Math.random().toString(36).slice(2, 10);
@@ -348,9 +452,12 @@
     function normalizeState(raw) {
       if (!raw || typeof raw !== "object") return getDefaultState();
       if (raw.schemaVersion === 2 && Array.isArray(raw.subjects) && Array.isArray(raw.works)) {
+        raw.works = raw.works.map(w => ({
+          ...w,
+          difficulty: Math.min(5, Math.max(1, parseInt(w.difficulty, 10) || 3))
+        }));
         return raw;
       }
-      // Мягкая миграция со старой версии: сохраняем дисциплины, убираем «фантомные» работы
       const base = getDefaultState();
       if (Array.isArray(raw.subjects) && raw.subjects.length) {
         base.subjects = raw.subjects.map(s => ({
@@ -361,6 +468,11 @@
       }
       base.theme = raw.theme || "light";
       return base;
+    }
+
+    function getSubjectColor(subjectId) {
+      const idx = state.subjects.findIndex(s => s.id === subjectId);
+      return SUBJ_PALETTE[(idx >= 0 ? idx : 0) % SUBJ_PALETTE.length];
     }
 
     function fmtDateTime(iso) {
@@ -392,6 +504,25 @@
         "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
       }[m]));
     }
+
+    function openConfirm(title, text, onConfirm) {
+      $("confirm-title").textContent = title;
+      $("confirm-text").textContent = text;
+      pendingConfirmAction = onConfirm;
+      $("confirm-modal").classList.remove("hidden");
+    }
+
+    $("confirm-cancel").addEventListener("click", () => {
+      pendingConfirmAction = null;
+      $("confirm-modal").classList.add("hidden");
+    });
+
+    $("confirm-ok").addEventListener("click", () => {
+      const fn = pendingConfirmAction;
+      pendingConfirmAction = null;
+      $("confirm-modal").classList.add("hidden");
+      if (typeof fn === "function") fn();
+    });
 
     // Firebase init
     try {
@@ -433,7 +564,7 @@
           console.error(err);
           setSyncStatus("error", "Ошибка сохранения");
         }
-      }, 400);
+      }, 350);
     }
 
     async function loadUserData(user) {
@@ -443,9 +574,6 @@
         const snap = await getDoc(ref);
         if (snap.exists()) {
           state = normalizeState(snap.data());
-          if (snap.data().schemaVersion !== 2) {
-            await setDoc(ref, { ...state, updatedAt: Date.now() });
-          }
         } else {
           state = getDefaultState();
           await setDoc(ref, { ...state, updatedAt: Date.now() });
@@ -482,6 +610,189 @@
       return !!w.completedAt || (w.stages.length > 0 && w.stages.every(s => !!s.closedAt));
     }
 
+    function updateDiffPickerUI() {
+      document.querySelectorAll(".diff-btn").forEach(btn => {
+        const val = parseInt(btn.dataset.diff, 10);
+        const active = val === selectedDiff;
+        btn.className = `diff-btn py-2 rounded-xl border text-sm font-bold transition ${
+          active
+            ? "bg-indigo-600 border-indigo-600 text-white shadow-sm"
+            : "bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-indigo-400"
+        }`;
+      });
+      $("diff-hint-label").textContent = `${selectedDiff} — ${DIFF_LABELS[selectedDiff] || ""}`;
+    }
+
+    // SVG arc path helper for Donut
+    function polarToCartesian(cx, cy, r, angleDeg) {
+      const rad = ((angleDeg - 90) * Math.PI) / 180;
+      return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
+    }
+
+    function describeDonutArc(cx, cy, rOuter, rInner, startAngle, endAngle) {
+      const span = endAngle - startAngle;
+      if (span >= 359.99) {
+        // Full circle path with evenodd fill
+        return `
+          M ${cx} ${cy - rOuter}
+          A ${rOuter} ${rOuter} 0 1 0 ${cx} ${cy + rOuter}
+          A ${rOuter} ${rOuter} 0 1 0 ${cx} ${cy - rOuter}
+          Z
+          M ${cx} ${cy - rInner}
+          A ${rInner} ${rInner} 0 1 1 ${cx} ${cy + rInner}
+          A ${rInner} ${rInner} 0 1 1 ${cx} ${cy - rInner}
+          Z
+        `;
+      }
+      const p1 = polarToCartesian(cx, cy, rOuter, endAngle);
+      const p2 = polarToCartesian(cx, cy, rOuter, startAngle);
+      const p3 = polarToCartesian(cx, cy, rInner, startAngle);
+      const p4 = polarToCartesian(cx, cy, rInner, endAngle);
+      const largeArc = span <= 180 ? "0" : "1";
+      return [
+        `M ${p1.x} ${p1.y}`,
+        `A ${rOuter} ${rOuter} 0 ${largeArc} 0 ${p2.x} ${p2.y}`,
+        `L ${p3.x} ${p3.y}`,
+        `A ${rInner} ${rInner} 0 ${largeArc} 1 ${p4.x} ${p4.y}`,
+        "Z"
+      ].join(" ");
+    }
+
+    function renderDonut(activeWorks, doneWorks) {
+      const svg = $("debt-donut");
+      const legend = $("donut-legend");
+      const total = activeWorks.length + doneWorks.length;
+
+      const donePct = total ? Math.round((doneWorks.length / total) * 100) : 0;
+      const debtPct = total ? 100 - donePct : 0;
+      $("stat-done-pct").textContent = `${donePct}%`;
+      $("stat-debt-pct").textContent = `${debtPct}%`;
+
+      if (total === 0) {
+        currentDonutData = [];
+        svg.innerHTML = `<circle cx="110" cy="110" r="80" fill="none" stroke="currentColor" stroke-width="28" class="text-slate-200 dark:text-slate-800" />`;
+        $("donut-center-pct").textContent = "0%";
+        $("donut-center-label").textContent = "Нет работ";
+        $("donut-center-sub").textContent = "Добавьте первую работу";
+        legend.innerHTML = `<div class="col-span-full text-xs text-slate-400 py-2">Когда вы начнёте первую работу, диаграмма заполнится на 100% долга и начнёт перетекать в «Выполнено».</div>`;
+        return;
+      }
+
+      // Build segments: each discipline with active debts + "Выполнено"
+      const segments = [];
+      state.subjects.forEach((subj, i) => {
+        const count = activeWorks.filter(w => w.subjectId === subj.id).length;
+        if (count > 0) {
+          segments.push({
+            key: `subj-${subj.id}`,
+            label: subj.short,
+            fullLabel: subj.name,
+            count,
+            pct: Math.round((count / total) * 100),
+            exactPct: ((count / total) * 100).toFixed(1),
+            color: SUBJ_PALETTE[i % SUBJ_PALETTE.length],
+            isDone: false
+          });
+        }
+      });
+
+      if (doneWorks.length > 0) {
+        segments.push({
+          key: "done",
+          label: "Выполнено",
+          fullLabel: "Полностью закрытые работы",
+          count: doneWorks.length,
+          pct: donePct,
+          exactPct: ((doneWorks.length / total) * 100).toFixed(1),
+          color: DONE_COLOR,
+          isDone: true
+        });
+      }
+
+      currentDonutData = segments;
+
+      let angle = 0;
+      const gap = segments.length > 1 ? 1.5 : 0;
+      svg.innerHTML = segments.map((seg, idx) => {
+        const sweep = (seg.count / total) * 360;
+        const start = angle + gap / 2;
+        const end = angle + sweep - gap / 2;
+        angle += sweep;
+        const d = describeDonutArc(110, 110, 94, 62, start, Math.max(start + 0.5, end));
+        return `<path data-seg="${idx}" d="${d}" fill="${seg.color}" fill-rule="evenodd" class="donut-slice" />`;
+      }).join("");
+
+      resetDonutCenter(donePct, total, doneWorks.length, activeWorks.length);
+
+      legend.innerHTML = segments.map((seg, idx) => `
+        <div data-seg-legend="${idx}" class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer transition text-xs">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${seg.color}"></span>
+            <span class="font-medium truncate">${escapeHtml(seg.label)}</span>
+          </div>
+          <div class="shrink-0 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+            ${seg.count} · ${seg.pct}%
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function resetDonutCenter(donePct, total, doneCount, debtCount) {
+      $("donut-center-pct").textContent = `${donePct}%`;
+      $("donut-center-pct").style.color = "";
+      $("donut-center-label").textContent = donePct === 100 ? "Всё закрыто 🎉" : "выполнено";
+      $("donut-center-sub").textContent = `${doneCount} из ${total} · долг: ${debtCount}`;
+    }
+
+    function highlightDonutSegment(idx, mouseEvent = null) {
+      const seg = currentDonutData[idx];
+      if (!seg) return;
+      document.querySelectorAll("#debt-donut .donut-slice").forEach(el => {
+        const i = parseInt(el.dataset.seg, 10);
+        el.classList.toggle("is-hovered", i === idx);
+        el.classList.toggle("is-dimmed", i !== idx);
+      });
+      $("donut-center-pct").textContent = `${seg.pct}%`;
+      $("donut-center-pct").style.color = seg.color;
+      $("donut-center-label").textContent = seg.label;
+      $("donut-center-sub").textContent = `${seg.count} раб. (${seg.exactPct}%)`;
+
+      const tip = $("donut-tooltip");
+      if (mouseEvent) {
+        tip.innerHTML = `<div class="font-bold flex items-center gap-1.5"><span class="w-2 h-2 rounded-full" style="background:${seg.color}"></span>${escapeHtml(seg.label)}</div><div class="text-slate-300 mt-0.5">${seg.count} раб. — <strong>${seg.exactPct}%</strong> от всех</div>`;
+        tip.style.left = `${Math.min(window.innerWidth - 230, mouseEvent.clientX + 14)}px`;
+        tip.style.top = `${Math.max(10, mouseEvent.clientY - 12)}px`;
+        tip.classList.remove("hidden");
+      }
+    }
+
+    function clearDonutHighlight() {
+      document.querySelectorAll("#debt-donut .donut-slice").forEach(el => {
+        el.classList.remove("is-hovered", "is-dimmed");
+      });
+      $("donut-tooltip").classList.add("hidden");
+      if (!state) return;
+      const activeCount = state.works.filter(w => !isWorkDone(w)).length;
+      const doneCount = state.works.filter(w => isWorkDone(w)).length;
+      const total = activeCount + doneCount;
+      if (total > 0) {
+        resetDonutCenter(Math.round((doneCount / total) * 100), total, doneCount, activeCount);
+      }
+    }
+
+    $("debt-donut").addEventListener("mousemove", (e) => {
+      const slice = e.target.closest("[data-seg]");
+      if (!slice) { clearDonutHighlight(); return; }
+      highlightDonutSegment(parseInt(slice.dataset.seg, 10), e);
+    });
+    $("debt-donut").addEventListener("mouseleave", clearDonutHighlight);
+
+    $("donut-legend").addEventListener("mouseover", (e) => {
+      const item = e.target.closest("[data-seg-legend]");
+      if (item) highlightDonutSegment(parseInt(item.dataset.segLegend, 10), null);
+    });
+    $("donut-legend").addEventListener("mouseleave", clearDonutHighlight);
+
     function render() {
       if (!state) return;
 
@@ -489,7 +800,6 @@
       const doneWorks = state.works.filter(w => isWorkDone(w)).sort((a, b) => new Date(b.completedAt) - new Date(a.completedAt));
       const openStagesCount = activeWorks.reduce((sum, w) => sum + w.stages.filter(s => !s.closedAt).length, 0);
 
-      // Badges & pills
       $("stat-debts").textContent = activeWorks.length;
       $("stat-open-stages").textContent = openStagesCount;
       $("tab-debts-badge").textContent = activeWorks.length;
@@ -505,6 +815,7 @@
       const dotEl = $("debt-summary-pill").querySelector("span:first-child");
       dotEl.className = `w-2.5 h-2.5 rounded-full ${activeWorks.length === 0 ? "bg-emerald-500" : "bg-amber-500"}`;
 
+      renderDonut(activeWorks, doneWorks);
       renderBoard(activeWorks);
       renderCompleted(doneWorks);
     }
@@ -517,9 +828,9 @@
 
       if (!visibleSubjects.length) {
         container.innerHTML = `
-          <div class="w-full py-16 text-center bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700">
+          <div class="w-full py-14 text-center bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700">
             <div class="text-2xl mb-1">🎉</div>
-            <div class="font-bold text-sm">Долгов нет — все колонки пусты!</div>
+            <div class="font-bold text-sm">Долгов нет — всё чисто!</div>
             <div class="text-xs text-slate-500 mt-1">Отключите фильтр «Только с долгами» или нажмите «+ Начать работу».</div>
           </div>`;
         return;
@@ -530,24 +841,34 @@
           .filter(w => w.subjectId === subj.id)
           .sort((a, b) => new Date(a.startedAt) - new Date(b.startedAt));
         const hasDebt = subjWorks.length > 0;
+        const color = getSubjectColor(subj.id);
 
         const worksHtml = subjWorks.length
-          ? subjWorks.map(w => {
+          ? `<div class="grid grid-cols-1 md:grid-cols-2 gap-3">${subjWorks.map(w => {
               const remaining = w.stages.filter(s => !s.closedAt).map(s => s.name);
               const closedStages = w.stages.filter(s => s.closedAt);
+              const diff = w.difficulty || 3;
               return `
-                <div class="bg-slate-50 dark:bg-slate-800/70 rounded-xl border border-slate-200/80 dark:border-slate-700/80 p-3 space-y-2.5">
+                <div class="bg-slate-50 dark:bg-slate-800/70 rounded-xl border border-slate-200/80 dark:border-slate-700/80 p-3.5 space-y-2.5">
                   <div class="flex items-start justify-between gap-2">
                     <div class="min-w-0">
-                      <div class="font-bold text-sm leading-tight truncate">${escapeHtml(w.title)}</div>
+                      <div class="flex items-center gap-2 flex-wrap">
+                        <span class="font-bold text-sm leading-tight">${escapeHtml(w.title)}</span>
+                        <span title="Сложность ${diff} из 5 (${DIFF_LABELS[diff] || ''})" class="text-[10px] font-bold px-2 py-0.5 rounded-md ${DIFF_BADGE_CLASSES[diff] || DIFF_BADGE_CLASSES[3]}">
+                          Сложн. ${diff}/5
+                        </span>
+                      </div>
                       <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
                         Начата: ${fmtDateTime(w.startedAt)}
                       </div>
                     </div>
-                    <button data-act="del-work" data-id="${w.id}" title="Удалить работу" class="text-slate-400 hover:text-rose-500 text-xs px-1">✕</button>
+                    <button type="button" data-act="del-work" data-id="${w.id}" title="Удалить работу"
+                      class="shrink-0 w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition text-sm">
+                      🗑
+                    </button>
                   </div>
 
-                  ${w.note ? `<div class="text-[11px] text-slate-600 dark:text-slate-300 bg-white/70 dark:bg-slate-900/50 rounded-lg px-2 py-1">${escapeHtml(w.note)}</div>` : ""}
+                  ${w.note ? `<div class="text-[11px] text-slate-600 dark:text-slate-300 bg-white/75 dark:bg-slate-900/50 rounded-lg px-2.5 py-1.5">${escapeHtml(w.note)}</div>` : ""}
 
                   <div class="text-[11px] font-semibold text-amber-700 dark:text-amber-300">
                     Осталось: ${escapeHtml(remaining.join(" + "))}
@@ -557,8 +878,8 @@
                     ${w.stages.map(s => {
                       const done = !!s.closedAt;
                       return `
-                        <button data-act="toggle-stage" data-id="${w.id}" data-stage="${escapeHtml(s.name)}"
-                          class="stage-btn text-[11px] font-medium px-2.5 py-1 rounded-lg border ${
+                        <button type="button" data-act="toggle-stage" data-id="${w.id}" data-stage="${escapeHtml(s.name)}"
+                          class="stage-btn text-[11px] font-medium px-2.5 py-1.5 rounded-lg border ${
                             done
                               ? 'bg-emerald-600 border-emerald-600 text-white line-through opacity-80'
                               : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-600 hover:border-indigo-500'
@@ -570,7 +891,7 @@
                   </div>
 
                   ${closedStages.length ? `
-                    <div class="pt-1.5 border-t border-slate-200/70 dark:border-slate-700/60 space-y-0.5">
+                    <div class="pt-1.5 border-t border-slate-200/70 dark:border-slate-700/60 flex flex-wrap gap-x-3 gap-y-0.5">
                       ${closedStages.map(s => `
                         <div class="text-[10px] text-emerald-700 dark:text-emerald-400">
                           ✓ ${escapeHtml(s.name)}: ${fmtDateTime(s.closedAt)}
@@ -580,49 +901,51 @@
                   ` : ""}
                 </div>
               `;
-            }).join("")
+            }).join("")}</div>`
           : `
-            <div class="py-8 px-3 text-center rounded-xl border border-dashed border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/40 dark:bg-emerald-950/20">
-              <div class="text-xs font-semibold text-emerald-700 dark:text-emerald-400">Долгов нет ✓</div>
-              <div class="text-[11px] text-slate-400 mt-0.5">Колонка пуста</div>
+            <div class="py-3.5 px-4 rounded-xl border border-dashed border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/40 dark:bg-emerald-950/20 flex items-center justify-between gap-2">
+              <span class="text-xs font-semibold text-emerald-700 dark:text-emerald-400">Долгов нет ✓</span>
+              <span class="text-[11px] text-slate-400">Активных работ по дисциплине пока нет</span>
             </div>
           `;
 
         return `
-          <section class="w-[290px] sm:w-[305px] shrink-0 bg-white dark:bg-slate-900 rounded-2xl border ${
+          <section class="w-full bg-white dark:bg-slate-900 rounded-2xl border ${
             hasDebt ? 'border-amber-200 dark:border-amber-900/70' : 'border-slate-200 dark:border-slate-800'
-          } p-3.5 card-shadow flex flex-col gap-3">
-            <div class="flex items-start justify-between gap-2">
-              <div class="min-w-0">
-                <div class="flex items-center gap-2">
-                  <h3 class="font-bold text-sm truncate">${escapeHtml(subj.short)}</h3>
-                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
-                    hasDebt
-                      ? 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300'
-                      : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
-                  }">${subjWorks.length} ${subjWorks.length === 1 ? 'долг' : (subjWorks.length >= 2 && subjWorks.length <= 4 ? 'долга' : 'долгов')}</span>
+          } p-4 card-shadow flex flex-col gap-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-3 h-3 rounded-full shrink-0" style="background:${color}"></span>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <h3 class="font-bold text-sm sm:text-base">${escapeHtml(subj.short)}</h3>
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
+                      hasDebt
+                        ? 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300'
+                        : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
+                    }">${subjWorks.length} ${subjWorks.length === 1 ? 'долг' : (subjWorks.length >= 2 && subjWorks.length <= 4 ? 'долга' : 'долгов')}</span>
+                  </div>
+                  <p class="text-[11px] text-slate-400 truncate">${escapeHtml(subj.name)}</p>
                 </div>
-                <p class="text-[11px] text-slate-400 truncate mt-0.5" title="${escapeHtml(subj.name)}">${escapeHtml(subj.name)}</p>
               </div>
-              <div class="flex items-center gap-0.5 shrink-0">
-                <button data-act="edit-subj" data-id="${subj.id}" title="Изменить" class="w-6 h-6 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 text-[11px]">✎</button>
-                <button data-act="del-subj" data-id="${subj.id}" title="Удалить" class="w-6 h-6 rounded-md hover:bg-rose-50 dark:hover:bg-rose-950/50 text-slate-400 hover:text-rose-500 text-[11px]">✕</button>
+
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" data-act="start-work" data-subj="${subj.id}"
+                  class="px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 text-xs font-semibold transition">
+                  + Начать работу
+                </button>
+                <button type="button" data-act="edit-subj" data-id="${subj.id}" title="Изменить дисциплину" class="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-xs">✎</button>
+                <button type="button" data-act="del-subj" data-id="${subj.id}" title="Удалить дисциплину" class="w-8 h-8 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/50 text-slate-400 hover:text-rose-500 text-xs">✕</button>
               </div>
             </div>
 
-            <div class="space-y-2.5">${worksHtml}</div>
-
-            <button data-act="start-work" data-subj="${subj.id}"
-              class="w-full py-2 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 hover:border-indigo-500 hover:text-indigo-600 dark:hover:text-indigo-400 text-xs font-medium text-slate-500 dark:text-slate-400 transition">
-              + Начать работу
-            </button>
+            ${worksHtml}
           </section>
         `;
       }).join("");
     }
 
     function renderCompleted(doneWorks) {
-      // Update subject filter select
       const sel = $("done-filter-subject");
       const currentVal = doneFilterSubj;
       sel.innerHTML = `<option value="all">Все дисциплины</option>` +
@@ -631,7 +954,6 @@
 
       const filtered = sel.value === "all" ? doneWorks : doneWorks.filter(w => w.subjectId === sel.value);
 
-      // Stats
       $("done-stat-count").textContent = filtered.length;
       const durations = filtered.map(w => new Date(w.completedAt) - new Date(w.startedAt)).filter(ms => isFinite(ms) && ms >= 0);
       if (durations.length) {
@@ -649,13 +971,14 @@
       if (!filtered.length) {
         container.innerHTML = `
           <div class="text-center py-14 bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 text-sm text-slate-400">
-            Пока нет закрытых работ. Как только отметите все этапы работы на доске, она появится здесь со всеми датами.
+            Пока нет закрытых работ. Как только отметите все этапы работы, она появится здесь со всеми датами.
           </div>`;
         return;
       }
 
       container.innerHTML = filtered.map(w => {
         const subj = state.subjects.find(s => s.id === w.subjectId);
+        const diff = w.difficulty || 3;
         return `
           <article class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 card-shadow">
             <div class="flex flex-wrap items-start justify-between gap-3">
@@ -663,6 +986,7 @@
                 <div class="flex items-center gap-2 flex-wrap">
                   <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800">${escapeHtml(subj ? subj.short : "Удалена")}</span>
                   <h3 class="font-bold text-sm">${escapeHtml(w.title)}</h3>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-md ${DIFF_BADGE_CLASSES[diff] || DIFF_BADGE_CLASSES[3]}">Сложн. ${diff}/5</span>
                   <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
                     За ${fmtDuration(w.startedAt, w.completedAt)}
                   </span>
@@ -672,10 +996,10 @@
                 </div>
               </div>
               <div class="flex items-center gap-2">
-                <button data-act="reopen-work" data-id="${w.id}" class="text-[11px] px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">
+                <button type="button" data-act="reopen-work" data-id="${w.id}" class="text-[11px] px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">
                   Вернуть в долги
                 </button>
-                <button data-act="del-work" data-id="${w.id}" class="text-[11px] px-2 py-1 rounded-lg text-slate-400 hover:text-rose-500">✕</button>
+                <button type="button" data-act="del-work" data-id="${w.id}" title="Удалить" class="w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition">🗑</button>
               </div>
             </div>
 
@@ -699,12 +1023,13 @@
       $("work-note").value = "";
       $("work-started").value = toLocalInputValue(new Date());
       $("work-stages").value = $("work-preset").value;
+      selectedDiff = 3;
+      updateDiffPickerUI();
       $("work-modal").classList.remove("hidden");
       setTimeout(() => $("work-title").focus(), 50);
     }
 
     function setView(view) {
-      activeView = view;
       $("view-board").classList.toggle("hidden", view !== "board");
       $("view-completed").classList.toggle("hidden", view !== "completed");
       document.querySelectorAll(".view-tab").forEach(btn => {
@@ -723,6 +1048,13 @@
 
     // Event delegation
     document.addEventListener("click", (e) => {
+      const diffBtn = e.target.closest(".diff-btn");
+      if (diffBtn) {
+        selectedDiff = parseInt(diffBtn.dataset.diff, 10) || 3;
+        updateDiffPickerUI();
+        return;
+      }
+
       const closeBtn = e.target.closest("[data-close]");
       if (closeBtn) { $(closeBtn.dataset.close).classList.add("hidden"); return; }
 
@@ -766,10 +1098,13 @@
         render();
         scheduleSave();
       } else if (act === "del-work") {
-        if (!confirm("Удалить эту работу?")) return;
-        state.works = state.works.filter(x => x.id !== id);
-        render();
-        scheduleSave();
+        const w = state.works.find(x => x.id === id);
+        if (!w) return;
+        openConfirm("Удалить работу?", `«${w.title}» будет удалена без возможности восстановления.`, () => {
+          state.works = state.works.filter(x => x.id !== id);
+          render();
+          scheduleSave();
+        });
       } else if (act === "edit-subj") {
         const s = state.subjects.find(x => x.id === id);
         if (!s) return;
@@ -780,11 +1115,13 @@
         $("subject-modal").classList.remove("hidden");
       } else if (act === "del-subj") {
         const s = state.subjects.find(x => x.id === id);
-        if (!s || !confirm(`Удалить дисциплину «${s.short}»?`)) return;
-        state.subjects = state.subjects.filter(x => x.id !== id);
-        state.works = state.works.filter(w => w.subjectId !== id);
-        render();
-        scheduleSave();
+        if (!s) return;
+        openConfirm("Удалить дисциплину?", `«${s.short}» и все её работы будут удалены.`, () => {
+          state.subjects = state.subjects.filter(x => x.id !== id);
+          state.works = state.works.filter(w => w.subjectId !== id);
+          render();
+          scheduleSave();
+        });
       }
     });
 
@@ -805,6 +1142,7 @@
         id: uid(),
         subjectId,
         title,
+        difficulty: selectedDiff,
         note,
         startedAt,
         completedAt: null,
@@ -871,7 +1209,7 @@
           render();
           scheduleSave();
         } catch {
-          alert("Неверный формат JSON.");
+          openConfirm("Ошибка импорта", "Неверный формат JSON-файла.", () => {});
         }
       };
       reader.readAsText(file);
