@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://www.gstatic.com; frame-src 'self' https://*.firebaseapp.com https://accounts.google.com https://apis.google.com; object-src 'none'; base-uri 'self';" />
   <title>DEADline — Трекер долгов семестра</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -131,7 +132,7 @@
           <button id="btn-export" class="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 hidden md:inline-flex">Экспорт</button>
           <label class="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer hidden md:inline-flex">
             Импорт
-            <input id="input-import" type="file" accept=".json" class="hidden" />
+            <input id="input-import" type="file" accept=".json,application/json" class="hidden" />
           </label>
           <button id="btn-theme" title="Тема" class="w-9 h-9 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center text-sm">🌙</button>
           <span id="user-label" class="hidden lg:inline text-xs text-slate-500 dark:text-slate-400 max-w-[150px] truncate pl-1"></span>
@@ -266,7 +267,7 @@
         </div>
         <div>
           <label class="block text-xs font-medium text-slate-500 mb-1">Название работы</label>
-          <input id="work-title" type="text" required placeholder="Например: ЛР1, ПР2, ИРЗ 1"
+          <input id="work-title" type="text" required maxlength="120" placeholder="Например: ЛР1, ПР2, ИРЗ 1"
             class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
         </div>
 
@@ -301,7 +302,7 @@
         </div>
         <div>
           <label class="block text-xs font-medium text-slate-500 mb-1">Этапы (можно изменить, через запятую)</label>
-          <input id="work-stages" type="text" required value="Отчёт, Защита"
+          <input id="work-stages" type="text" required maxlength="300" value="Отчёт, Защита"
             class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
         </div>
         <div>
@@ -311,7 +312,7 @@
         </div>
         <div>
           <label class="block text-xs font-medium text-slate-500 mb-1">Заметка (необязательно)</label>
-          <input id="work-note" type="text" placeholder="Вариант, тема или комментарий"
+          <input id="work-note" type="text" maxlength="500" placeholder="Вариант, тема или комментарий"
             class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
         </div>
         <div class="flex justify-end gap-2 pt-2">
@@ -330,12 +331,12 @@
         <input id="subj-id" type="hidden" />
         <div>
           <label class="block text-xs font-medium text-slate-500 mb-1">Короткое название (заголовок)</label>
-          <input id="subj-short" type="text" required placeholder="ТОР"
+          <input id="subj-short" type="text" required maxlength="40" placeholder="ТОР"
             class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
         </div>
         <div>
           <label class="block text-xs font-medium text-slate-500 mb-1">Полное название</label>
-          <input id="subj-name" type="text" required placeholder="Теоретические основы радиотехники - 2"
+          <input id="subj-name" type="text" required maxlength="160" placeholder="Теоретические основы радиотехники - 2"
             class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
         </div>
         <div class="flex justify-end gap-2 pt-2">
@@ -381,7 +382,6 @@
       setDoc
     } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
-    // Если меняли apiKey вручную на GitHub — сохраните свой рабочий блок firebaseConfig!
   const firebaseConfig = {
     apiKey: "AIzaSyCwZGRS_oFCcgNj71LTlerIoFxOa02UvPw",
     authDomain: "deadline-a9580.firebaseapp.com",
@@ -393,8 +393,14 @@
     measurementId: "G-BGQ78Z57WS"
   };
 
+
     const APP_ID = firebaseConfig.projectId;
     const LOCAL_KEY = "deadline_debts_v3";
+    const MAX_IMPORT_BYTES = 900 * 1024;
+    const MAX_SUBJECTS = 60;
+    const MAX_WORKS = 1000;
+    const MAX_STAGES_PER_WORK = 20;
+    const MAX_HISTORY_PER_WORK = 100;
 
     const SUBJ_PALETTE = [
       "#6366f1", "#f59e0b", "#ec4899", "#0ea5e9", "#8b5cf6",
@@ -426,7 +432,35 @@
     let currentDonutData = [];
     let state = null;
 
-    const uid = () => Math.random().toString(36).slice(2, 10);
+    function uid() {
+      if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+        return crypto.randomUUID();
+      }
+      if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") {
+        const bytes = new Uint8Array(12);
+        crypto.getRandomValues(bytes);
+        return Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
+      }
+      return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+    }
+
+    function sanitizeId(raw) {
+      if (typeof raw !== "string") return uid();
+      const cleaned = raw.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 64);
+      return cleaned || uid();
+    }
+
+    function sanitizeStr(raw, maxLen) {
+      if (typeof raw !== "string") return "";
+      return raw.trim().slice(0, maxLen);
+    }
+
+    function sanitizeIso(raw, fallback = null) {
+      if (typeof raw !== "string" || !raw) return fallback;
+      const d = new Date(raw);
+      return isNaN(d.getTime()) ? fallback : d.toISOString();
+    }
+
     const $ = id => document.getElementById(id);
 
     function getDefaultState() {
@@ -450,24 +484,78 @@
     }
 
     function normalizeState(raw) {
-      if (!raw || typeof raw !== "object") return getDefaultState();
-      if (raw.schemaVersion === 2 && Array.isArray(raw.subjects) && Array.isArray(raw.works)) {
-        raw.works = raw.works.map(w => ({
-          ...w,
-          difficulty: Math.min(5, Math.max(1, parseInt(w.difficulty, 10) || 3))
-        }));
-        return raw;
-      }
-      const base = getDefaultState();
+      if (!raw || typeof raw !== "object" || Array.isArray(raw)) return getDefaultState();
+
+      const theme = raw.theme === "dark" ? "dark" : "light";
+      const usedSubjIds = new Set();
+      let subjects = [];
+
       if (Array.isArray(raw.subjects) && raw.subjects.length) {
-        base.subjects = raw.subjects.map(s => ({
-          id: s.id || uid(),
-          short: s.short || s.name.slice(0, 14),
-          name: s.name || "Предмет"
-        }));
+        subjects = raw.subjects.slice(0, MAX_SUBJECTS).map(s => {
+          if (!s || typeof s !== "object") return null;
+          let id = sanitizeId(s.id);
+          if (usedSubjIds.has(id)) id = uid();
+          usedSubjIds.add(id);
+          const name = sanitizeStr(s.name, 160) || "Предмет";
+          const short = sanitizeStr(s.short, 40) || name.slice(0, 14);
+          return { id, short, name };
+        }).filter(Boolean);
       }
-      base.theme = raw.theme || "light";
-      return base;
+
+      if (!subjects.length) {
+        subjects = getDefaultState().subjects;
+        subjects.forEach(s => usedSubjIds.add(s.id));
+      }
+
+      let works = [];
+      if (raw.schemaVersion === 2 && Array.isArray(raw.works)) {
+        const usedWorkIds = new Set();
+        works = raw.works.slice(0, MAX_WORKS).map(w => {
+          if (!w || typeof w !== "object") return null;
+          const subjectId = sanitizeId(w.subjectId);
+          if (!usedSubjIds.has(subjectId)) return null;
+
+          let id = sanitizeId(w.id);
+          if (usedWorkIds.has(id)) id = uid();
+          usedWorkIds.add(id);
+
+          const title = sanitizeStr(w.title, 120);
+          if (!title) return null;
+
+          const stages = Array.isArray(w.stages)
+            ? w.stages.slice(0, MAX_STAGES_PER_WORK).map(st => {
+                if (!st || typeof st !== "object") return null;
+                const sName = sanitizeStr(st.name, 60);
+                if (!sName) return null;
+                return { name: sName, closedAt: sanitizeIso(st.closedAt, null) };
+              }).filter(Boolean)
+            : [];
+          if (!stages.length) return null;
+
+          const history = Array.isArray(w.history)
+            ? w.history.slice(-MAX_HISTORY_PER_WORK).map(h => {
+                if (!h || typeof h !== "object") return null;
+                const time = sanitizeIso(h.time, null);
+                const event = sanitizeStr(h.event, 200);
+                return time && event ? { time, event } : null;
+              }).filter(Boolean)
+            : [];
+
+          return {
+            id,
+            subjectId,
+            title,
+            difficulty: Math.min(5, Math.max(1, parseInt(w.difficulty, 10) || 3)),
+            note: sanitizeStr(w.note, 500),
+            startedAt: sanitizeIso(w.startedAt, new Date().toISOString()),
+            completedAt: sanitizeIso(w.completedAt, null),
+            stages,
+            history
+          };
+        }).filter(Boolean);
+      }
+
+      return { schemaVersion: 2, theme, subjects, works };
     }
 
     function getSubjectColor(subjectId) {
@@ -535,7 +623,8 @@
 
     function setSyncStatus(mode, text) {
       const colors = { saved: "bg-emerald-500", syncing: "bg-amber-500 animate-pulse", error: "bg-rose-500", demo: "bg-sky-500" };
-      $("sync-status").innerHTML = `<span class="w-2 h-2 rounded-full ${colors[mode] || 'bg-slate-400'}"></span><span>${text}</span>`;
+      const el = $("sync-status");
+      el.innerHTML = `<span class="w-2 h-2 rounded-full ${colors[mode] || 'bg-slate-400'}"></span><span>${escapeHtml(text)}</span>`;
     }
 
     function applyTheme(theme) {
@@ -623,7 +712,6 @@
       $("diff-hint-label").textContent = `${selectedDiff} — ${DIFF_LABELS[selectedDiff] || ""}`;
     }
 
-    // SVG arc path helper for Donut
     function polarToCartesian(cx, cy, r, angleDeg) {
       const rad = ((angleDeg - 90) * Math.PI) / 180;
       return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
@@ -632,7 +720,6 @@
     function describeDonutArc(cx, cy, rOuter, rInner, startAngle, endAngle) {
       const span = endAngle - startAngle;
       if (span >= 359.99) {
-        // Full circle path with evenodd fill
         return `
           M ${cx} ${cy - rOuter}
           A ${rOuter} ${rOuter} 0 1 0 ${cx} ${cy + rOuter}
@@ -678,7 +765,6 @@
         return;
       }
 
-      // Build segments: each discipline with active debts + "Выполнено"
       const segments = [];
       state.subjects.forEach((subj, i) => {
         const count = activeWorks.filter(w => w.subjectId === subj.id).length;
@@ -837,6 +923,7 @@
       }
 
       container.innerHTML = visibleSubjects.map(subj => {
+        const safeSubjId = escapeHtml(subj.id);
         const subjWorks = activeWorks
           .filter(w => w.subjectId === subj.id)
           .sort((a, b) => new Date(a.startedAt) - new Date(b.startedAt));
@@ -845,9 +932,10 @@
 
         const worksHtml = subjWorks.length
           ? `<div class="grid grid-cols-1 md:grid-cols-2 gap-3">${subjWorks.map(w => {
+              const safeWorkId = escapeHtml(w.id);
               const remaining = w.stages.filter(s => !s.closedAt).map(s => s.name);
               const closedStages = w.stages.filter(s => s.closedAt);
-              const diff = w.difficulty || 3;
+              const diff = Math.min(5, Math.max(1, parseInt(w.difficulty, 10) || 3));
               return `
                 <div class="bg-slate-50 dark:bg-slate-800/70 rounded-xl border border-slate-200/80 dark:border-slate-700/80 p-3.5 space-y-2.5">
                   <div class="flex items-start justify-between gap-2">
@@ -862,7 +950,7 @@
                         Начата: ${fmtDateTime(w.startedAt)}
                       </div>
                     </div>
-                    <button type="button" data-act="del-work" data-id="${w.id}" title="Удалить работу"
+                    <button type="button" data-act="del-work" data-id="${safeWorkId}" title="Удалить работу"
                       class="shrink-0 w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition text-sm">
                       🗑
                     </button>
@@ -878,7 +966,7 @@
                     ${w.stages.map(s => {
                       const done = !!s.closedAt;
                       return `
-                        <button type="button" data-act="toggle-stage" data-id="${w.id}" data-stage="${escapeHtml(s.name)}"
+                        <button type="button" data-act="toggle-stage" data-id="${safeWorkId}" data-stage="${escapeHtml(s.name)}"
                           class="stage-btn text-[11px] font-medium px-2.5 py-1.5 rounded-lg border ${
                             done
                               ? 'bg-emerald-600 border-emerald-600 text-white line-through opacity-80'
@@ -930,12 +1018,12 @@
               </div>
 
               <div class="flex items-center gap-1.5 shrink-0">
-                <button type="button" data-act="start-work" data-subj="${subj.id}"
+                <button type="button" data-act="start-work" data-subj="${safeSubjId}"
                   class="px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 text-xs font-semibold transition">
                   + Начать работу
                 </button>
-                <button type="button" data-act="edit-subj" data-id="${subj.id}" title="Изменить дисциплину" class="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-xs">✎</button>
-                <button type="button" data-act="del-subj" data-id="${subj.id}" title="Удалить дисциплину" class="w-8 h-8 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/50 text-slate-400 hover:text-rose-500 text-xs">✕</button>
+                <button type="button" data-act="edit-subj" data-id="${safeSubjId}" title="Изменить дисциплину" class="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-xs">✎</button>
+                <button type="button" data-act="del-subj" data-id="${safeSubjId}" title="Удалить дисциплину" class="w-8 h-8 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/50 text-slate-400 hover:text-rose-500 text-xs">✕</button>
               </div>
             </div>
 
@@ -949,7 +1037,7 @@
       const sel = $("done-filter-subject");
       const currentVal = doneFilterSubj;
       sel.innerHTML = `<option value="all">Все дисциплины</option>` +
-        state.subjects.map(s => `<option value="${s.id}">${escapeHtml(s.short)}</option>`).join("");
+        state.subjects.map(s => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.short)}</option>`).join("");
       sel.value = state.subjects.some(s => s.id === currentVal) ? currentVal : "all";
 
       const filtered = sel.value === "all" ? doneWorks : doneWorks.filter(w => w.subjectId === sel.value);
@@ -977,8 +1065,9 @@
       }
 
       container.innerHTML = filtered.map(w => {
+        const safeWorkId = escapeHtml(w.id);
         const subj = state.subjects.find(s => s.id === w.subjectId);
-        const diff = w.difficulty || 3;
+        const diff = Math.min(5, Math.max(1, parseInt(w.difficulty, 10) || 3));
         return `
           <article class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 card-shadow">
             <div class="flex flex-wrap items-start justify-between gap-3">
@@ -996,10 +1085,10 @@
                 </div>
               </div>
               <div class="flex items-center gap-2">
-                <button type="button" data-act="reopen-work" data-id="${w.id}" class="text-[11px] px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">
+                <button type="button" data-act="reopen-work" data-id="${safeWorkId}" class="text-[11px] px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">
                   Вернуть в долги
                 </button>
-                <button type="button" data-act="del-work" data-id="${w.id}" title="Удалить" class="w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition">🗑</button>
+                <button type="button" data-act="del-work" data-id="${safeWorkId}" title="Удалить" class="w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition">🗑</button>
               </div>
             </div>
 
@@ -1017,7 +1106,7 @@
 
     function openWorkModal(subjId = "") {
       const sel = $("work-subj");
-      sel.innerHTML = state.subjects.map(s => `<option value="${s.id}">${escapeHtml(s.short)} — ${escapeHtml(s.name)}</option>`).join("");
+      sel.innerHTML = state.subjects.map(s => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.short)} — ${escapeHtml(s.name)}</option>`).join("");
       if (subjId && state.subjects.some(s => s.id === subjId)) sel.value = subjId;
       $("work-title").value = "";
       $("work-note").value = "";
@@ -1073,7 +1162,7 @@
         const st = w.stages.find(s => s.name === stage);
         if (!st) return;
         const now = new Date().toISOString();
-        w.history = w.history || [];
+        w.history = Array.isArray(w.history) ? w.history : [];
         if (st.closedAt) {
           st.closedAt = null;
           w.completedAt = null;
@@ -1086,6 +1175,7 @@
             w.history.push({ time: now, event: "Работа полностью закрыта" });
           }
         }
+        if (w.history.length > MAX_HISTORY_PER_WORK) w.history = w.history.slice(-MAX_HISTORY_PER_WORK);
         render();
         scheduleSave();
       } else if (act === "reopen-work") {
@@ -1093,7 +1183,7 @@
         if (!w) return;
         w.completedAt = null;
         if (w.stages.length) w.stages[w.stages.length - 1].closedAt = null;
-        w.history = w.history || [];
+        w.history = Array.isArray(w.history) ? w.history : [];
         w.history.push({ time: new Date().toISOString(), event: "Возвращена в долги" });
         render();
         scheduleSave();
@@ -1130,12 +1220,18 @@
 
     $("work-form").addEventListener("submit", (e) => {
       e.preventDefault();
+      if (state.works.length >= MAX_WORKS) {
+        openConfirm("Достигнут лимит", `Максимум ${MAX_WORKS} работ. Удалите старые записи перед добавлением новых.`, () => {});
+        return;
+      }
       const subjectId = $("work-subj").value;
-      const title = $("work-title").value.trim();
-      const stageNames = $("work-stages").value.split(",").map(s => s.trim()).filter(Boolean);
+      const title = sanitizeStr($("work-title").value, 120);
+      const stageNames = Array.from(new Set(
+        $("work-stages").value.split(",").map(s => sanitizeStr(s, 60)).filter(Boolean)
+      )).slice(0, MAX_STAGES_PER_WORK);
       const startedVal = $("work-started").value;
-      const startedAt = startedVal ? new Date(startedVal).toISOString() : new Date().toISOString();
-      const note = $("work-note").value.trim();
+      const startedAt = sanitizeIso(startedVal ? new Date(startedVal).toISOString() : "", new Date().toISOString());
+      const note = sanitizeStr($("work-note").value, 500);
       if (!subjectId || !title || !stageNames.length) return;
 
       state.works.push({
@@ -1155,6 +1251,10 @@
     });
 
     $("btn-add-subject").addEventListener("click", () => {
+      if (state.subjects.length >= MAX_SUBJECTS) {
+        openConfirm("Достигнут лимит", `Максимум ${MAX_SUBJECTS} дисциплин.`, () => {});
+        return;
+      }
       $("subject-modal-title").textContent = "Новая дисциплина";
       $("subject-form").reset();
       $("subj-id").value = "";
@@ -1164,8 +1264,8 @@
     $("subject-form").addEventListener("submit", (e) => {
       e.preventDefault();
       const id = $("subj-id").value;
-      const short = $("subj-short").value.trim();
-      const name = $("subj-name").value.trim();
+      const short = sanitizeStr($("subj-short").value, 40);
+      const name = sanitizeStr($("subj-name").value, 160);
       if (!short || !name) return;
       if (id) {
         const s = state.subjects.find(x => x.id === id);
@@ -1201,10 +1301,19 @@
     $("input-import").addEventListener("change", (e) => {
       const file = e.target.files[0];
       if (!file) return;
+      if (file.size > MAX_IMPORT_BYTES) {
+        openConfirm("Файл слишком большой", "Максимальный размер JSON-файла для импорта — 900 КБ.", () => {});
+        e.target.value = "";
+        return;
+      }
       const reader = new FileReader();
       reader.onload = () => {
         try {
-          state = normalizeState(JSON.parse(reader.result));
+          const parsed = JSON.parse(String(reader.result || ""));
+          if (!parsed || typeof parsed !== "object" || Array.isArray(parsed) || !Array.isArray(parsed.subjects)) {
+            throw new Error("Invalid schema");
+          }
+          state = normalizeState(parsed);
           applyTheme(state.theme || "light");
           render();
           scheduleSave();
