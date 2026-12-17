@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DEADline — Учебный чек-лист семестра</title>
+  <title>DEADline — Трекер долгов семестра</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -20,26 +20,25 @@
   <style>
     * { box-sizing: border-box; }
     body { transition: background-color 0.2s, color 0.2s; }
-    .stage-chip { transition: all 0.15s ease; user-select: none; }
-    .stage-chip:active { transform: scale(0.95); }
+    .stage-btn { transition: all 0.15s ease; user-select: none; }
+    .stage-btn:active { transform: scale(0.95); }
+    .board-scroll::-webkit-scrollbar { height: 10px; width: 8px; }
+    .board-scroll::-webkit-scrollbar-thumb { background: rgba(100,116,139,0.35); border-radius: 999px; }
+    .board-scroll::-webkit-scrollbar-track { background: transparent; }
     .card-shadow { box-shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04); }
     .dark .card-shadow { box-shadow: 0 1px 3px rgba(0,0,0,0.35); }
-    ::-webkit-scrollbar { width: 8px; height: 8px; }
-    ::-webkit-scrollbar-thumb { background: rgba(100,116,139,0.35); border-radius: 999px; }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen antialiased">
+<body class="bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen antialiased">
 
   <!-- AUTH SCREEN -->
   <div id="auth-screen" class="min-h-screen flex items-center justify-center p-4">
     <div class="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 card-shadow p-6 sm:p-8">
       <div class="flex items-center gap-3 mb-6">
-        <div class="w-11 h-11 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">
-          D
-        </div>
+        <div class="w-11 h-11 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">D</div>
         <div>
           <h1 class="text-xl font-bold tracking-tight">DEADline</h1>
-          <p class="text-xs text-slate-500 dark:text-slate-400">Учебный чек-лист семестра с облаком</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Трекер долгов и сроков семестра</p>
         </div>
       </div>
 
@@ -84,7 +83,7 @@
 
       <button id="demo-btn" type="button"
         class="w-full mt-2.5 py-2 rounded-xl text-xs font-medium text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 transition">
-        Открыть в демо-режиме (без облака, локально)
+        Открыть в демо-режиме (локально)
       </button>
     </div>
   </div>
@@ -92,160 +91,193 @@
   <!-- MAIN APP -->
   <div id="app-screen" class="hidden min-h-screen flex flex-col">
     <!-- HEADER -->
-    <header class="sticky top-0 z-30 bg-white/85 dark:bg-slate-900/85 backdrop-blur border-b border-slate-200 dark:border-slate-800">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-        <div class="flex items-center gap-3 min-w-0">
-          <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold shrink-0">D</div>
-          <div class="min-w-0">
-            <div class="font-bold text-base leading-tight truncate">DEADline</div>
-            <div id="sync-status" class="text-[11px] flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
-              <span class="w-2 h-2 rounded-full bg-slate-400"></span><span>Инициализация...</span>
+    <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur border-b border-slate-200 dark:border-slate-800">
+      <div class="max-w-[1600px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-4 min-w-0">
+          <div class="flex items-center gap-2.5 shrink-0">
+            <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold">D</div>
+            <div class="min-w-0">
+              <div class="font-bold text-base leading-tight">DEADline</div>
+              <div id="sync-status" class="text-[11px] flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
+                <span class="w-2 h-2 rounded-full bg-slate-400"></span><span>Инициализация...</span>
+              </div>
             </div>
           </div>
+
+          <!-- NAV TABS -->
+          <nav class="hidden sm:flex items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-xl text-xs font-semibold">
+            <button data-view="board" class="view-tab px-3.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 shadow-sm flex items-center gap-1.5">
+              Долги <span id="tab-debts-badge" class="px-1.5 py-0.2 rounded-full text-[10px] bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">0</span>
+            </button>
+            <button data-view="completed" class="view-tab px-3.5 py-1.5 rounded-lg text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+              Выполненные <span id="tab-done-badge" class="px-1.5 py-0.2 rounded-full text-[10px] bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300">0</span>
+            </button>
+          </nav>
         </div>
 
         <div class="flex items-center gap-2">
-          <button id="btn-export" title="Экспорт в JSON" class="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition hidden sm:inline-flex">
-            Экспорт
-          </button>
-          <label title="Импорт из JSON" class="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer hidden sm:inline-flex">
+          <button id="btn-export" class="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 hidden lg:inline-flex">Экспорт</button>
+          <label class="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer hidden lg:inline-flex">
             Импорт
             <input id="input-import" type="file" accept=".json" class="hidden" />
           </label>
-          <button id="btn-theme" title="Переключить тему" class="w-9 h-9 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center text-sm transition">
-            🌙
-          </button>
-          <div class="hidden md:flex items-center gap-2 pl-2 border-l border-slate-200 dark:border-slate-700">
-            <span id="user-label" class="text-xs text-slate-600 dark:text-slate-300 max-w-[160px] truncate"></span>
-          </div>
-          <button id="btn-logout" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition">
-            Выйти
-          </button>
+          <button id="btn-theme" title="Тема" class="w-9 h-9 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center text-sm">🌙</button>
+          <span id="user-label" class="hidden md:inline text-xs text-slate-500 dark:text-slate-400 max-w-[140px] truncate pl-1"></span>
+          <button id="btn-logout" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700">Выйти</button>
         </div>
+      </div>
+
+      <!-- MOBILE NAV -->
+      <div class="sm:hidden px-4 pb-2.5 flex gap-2">
+        <button data-view="board" class="view-tab flex-1 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white">
+          Долги (<span id="mob-debts-badge">0</span>)
+        </button>
+        <button data-view="completed" class="view-tab flex-1 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+          Выполненные (<span id="mob-done-badge">0</span>)
+        </button>
       </div>
     </header>
 
     <!-- DEMO BANNER -->
     <div id="demo-banner" class="hidden bg-amber-50 dark:bg-amber-950/50 border-b border-amber-200 dark:border-amber-900 px-4 py-2 text-center text-xs text-amber-800 dark:text-amber-200">
-      Вы в <strong>демо-режиме</strong>: данные сохраняются только в этом браузере.
-      <button id="btn-demo-login" class="underline font-semibold ml-1">Войти в аккаунт</button>, чтобы синхронизировать между устройствами.
+      Вы в <strong>демо-режиме</strong> (сохранение только в браузере).
+      <button id="btn-demo-login" class="underline font-semibold ml-1">Войти в аккаунт</button>
     </div>
 
-    <!-- CONTENT -->
-    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
-      <!-- STATS -->
-      <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 card-shadow">
-          <div class="text-xs text-slate-500 dark:text-slate-400">Общий прогресс</div>
-          <div id="stat-percent" class="text-2xl font-bold mt-1 text-indigo-600 dark:text-indigo-400">0%</div>
-          <div class="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full mt-2 overflow-hidden">
-            <div id="stat-bar" class="h-full bg-indigo-600 rounded-full transition-all duration-300" style="width:0%"></div>
+    <!-- BOARD VIEW (ДОЛГИ) -->
+    <main id="view-board" class="flex-1 flex flex-col max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-5 gap-4">
+      <!-- TOP BAR -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <div id="debt-summary-pill" class="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-medium card-shadow flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+            <span>Активных долгов: <strong id="stat-debts">0</strong></span>
+            <span class="text-slate-300 dark:text-slate-700">|</span>
+            <span>Осталось этапов: <strong id="stat-open-stages">0</strong></span>
           </div>
+          <label class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-medium flex items-center gap-2 cursor-pointer card-shadow">
+            <input id="toggle-only-debts" type="checkbox" class="rounded text-indigo-600 focus:ring-indigo-500" />
+            <span>Только с долгами</span>
+          </label>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="btn-add-subject" class="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold transition card-shadow">
+            + Дисциплина
+          </button>
+          <button id="btn-quick-start" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition shadow-sm">
+            + Начать работу
+          </button>
+        </div>
+      </div>
+
+      <!-- COLUMNS BOARD -->
+      <div id="columns-container" class="board-scroll flex gap-4 overflow-x-auto pb-4 items-start min-h-[60vh]"></div>
+    </main>
+
+    <!-- COMPLETED VIEW (ВЫПОЛНЕННЫЕ) -->
+    <main id="view-completed" class="hidden flex-1 max-w-[1400px] w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
+      <section class="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 card-shadow">
+          <div class="text-xs text-slate-500 dark:text-slate-400">Всего закрыто</div>
+          <div id="done-stat-count" class="text-2xl font-bold mt-1 text-emerald-600 dark:text-emerald-400">0</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">завершённых работ</div>
         </div>
         <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 card-shadow">
-          <div class="text-xs text-slate-500 dark:text-slate-400">Выполнено этапов</div>
-          <div id="stat-stages" class="text-2xl font-bold mt-1">0 / 0</div>
-          <div class="text-[11px] text-slate-400 mt-1">чекбоксы во всех работах</div>
+          <div class="text-xs text-slate-500 dark:text-slate-400">Среднее время закрытия</div>
+          <div id="done-stat-avg" class="text-2xl font-bold mt-1">—</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">от начала до сдачи</div>
         </div>
         <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 card-shadow">
-          <div class="text-xs text-slate-500 dark:text-slate-400">Закрыто предметов</div>
-          <div id="stat-subjects" class="text-2xl font-bold mt-1 text-emerald-600 dark:text-emerald-400">0 / 0</div>
-          <div class="text-[11px] text-slate-400 mt-1">100% готовности</div>
+          <div class="text-xs text-slate-500 dark:text-slate-400">Самая быстрая</div>
+          <div id="done-stat-fast" class="text-2xl font-bold mt-1 text-indigo-600 dark:text-indigo-400">—</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">минимальный срок</div>
         </div>
         <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 card-shadow">
-          <div class="text-xs text-slate-500 dark:text-slate-400">Активные дедлайны</div>
-          <div id="stat-deadlines" class="text-2xl font-bold mt-1 text-amber-600 dark:text-amber-400">0</div>
-          <div class="text-[11px] text-slate-400 mt-1">у незавершённых работ</div>
+          <div class="text-xs text-slate-500 dark:text-slate-400">Закрыто этапов</div>
+          <div id="done-stat-stages" class="text-2xl font-bold mt-1">0</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">в завершённых работах</div>
         </div>
       </section>
 
-      <!-- CONTROLS -->
-      <section class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
-        <div class="flex flex-col sm:flex-row gap-2.5 flex-1">
-          <input id="search-input" type="search" placeholder="Поиск предмета или работы..."
-            class="sm:w-72 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-          <div class="flex rounded-xl bg-slate-200/70 dark:bg-slate-800 p-1 text-xs font-medium overflow-x-auto">
-            <button data-filter="all" class="filter-btn px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 shadow-sm whitespace-nowrap">Все</button>
-            <button data-filter="active" class="filter-btn px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-400 whitespace-nowrap">В процессе</button>
-            <button data-filter="todo" class="filter-btn px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-400 whitespace-nowrap">Не начато</button>
-            <button data-filter="done" class="filter-btn px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-400 whitespace-nowrap">Закрыто</button>
-          </div>
-        </div>
-        <button id="btn-add-subject"
-          class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition shadow-sm whitespace-nowrap">
-          + Добавить предмет
-        </button>
-      </section>
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="text-base font-bold">Архив выполненных работ</h2>
+        <select id="done-filter-subject" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium">
+          <option value="all">Все дисциплины</option>
+        </select>
+      </div>
 
-      <!-- SUBJECTS GRID -->
-      <section id="subjects-container" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></section>
+      <div id="completed-container" class="space-y-3"></div>
     </main>
   </div>
 
-  <!-- MODAL: ADD/EDIT SUBJECT -->
-  <div id="subject-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+  <!-- MODAL: START WORK -->
+  <div id="work-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-xl">
-      <h3 id="subject-modal-title" class="text-lg font-bold mb-4">Новый предмет</h3>
-      <form id="subject-form" class="space-y-3">
-        <input id="subj-id" type="hidden" />
+      <h3 class="text-lg font-bold mb-4">Начать новую работу</h3>
+      <form id="work-form" class="space-y-3.5">
         <div>
-          <label class="block text-xs font-medium text-slate-500 mb-1">Название предмета</label>
-          <input id="subj-name" type="text" required placeholder="Например: Устройства СВЧ и антенны"
+          <label class="block text-xs font-medium text-slate-500 mb-1">Дисциплина</label>
+          <select id="work-subj" required class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-500 mb-1">Название работы</label>
+          <input id="work-title" type="text" required placeholder="Например: ЛР1, ПР2, ИРЗ 1"
             class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
         </div>
         <div>
-          <label class="block text-xs font-medium text-slate-500 mb-1">Короткий тег / аббревиатура</label>
-          <input id="subj-short" type="text" placeholder="УСВЧиА"
-            class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <label class="block text-xs font-medium text-slate-500 mb-1">Пресет этапов</label>
+          <select id="work-preset" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+            <option value="Отчёт, Защита">Отчёт + Защита</option>
+            <option value="ДЗ, Выполнение, Защита">ДЗ + Выполнение + Защита</option>
+            <option value="Выполнение, Защита">Выполнение + Защита</option>
+            <option value="Решение, Оформление, Защита">ИРЗ (Решение + Оформление + Защита)</option>
+            <option value="ДЗ, Сдано">Практика (ДЗ + Сдано)</option>
+            <option value="Сдано">Один этап (Сдано)</option>
+          </select>
         </div>
         <div>
-          <label class="block text-xs font-medium text-slate-500 mb-1">Заметка (преподаватель, аудитория, расписание)</label>
-          <textarea id="subj-note" rows="2" placeholder="Необязательно"
-            class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+          <label class="block text-xs font-medium text-slate-500 mb-1">Этапы (можно изменить, через запятую)</label>
+          <input id="work-stages" type="text" required value="Отчёт, Защита"
+            class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-500 mb-1">Дата и время начала</label>
+          <input id="work-started" type="datetime-local" required
+            class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-500 mb-1">Заметка (необязательно)</label>
+          <input id="work-note" type="text" placeholder="Вариант, тема или комментарий"
+            class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
         </div>
         <div class="flex justify-end gap-2 pt-2">
-          <button type="button" data-close="subject-modal" class="px-4 py-2 rounded-xl text-sm border border-slate-200 dark:border-slate-700">Отмена</button>
-          <button type="submit" class="px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700">Сохранить</button>
+          <button type="button" data-close="work-modal" class="px-4 py-2 rounded-xl text-sm border border-slate-200 dark:border-slate-700">Отмена</button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700">Добавить в долги</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- MODAL: ADD CATEGORY -->
-  <div id="category-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+  <!-- MODAL: ADD/EDIT SUBJECT -->
+  <div id="subject-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-xl">
-      <h3 class="text-lg font-bold mb-4">Добавить раздел работ</h3>
-      <form id="category-form" class="space-y-3">
-        <input id="cat-subj-id" type="hidden" />
+      <h3 id="subject-modal-title" class="text-lg font-bold mb-4">Новая дисциплина</h3>
+      <form id="subject-form" class="space-y-3">
+        <input id="subj-id" type="hidden" />
         <div>
-          <label class="block text-xs font-medium text-slate-500 mb-1">Пресет</label>
-          <select id="cat-preset" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
-            <option value="labs">Лабораторные (ДЗ, Выполнение, Защита)</option>
-            <option value="labs2">Лабораторные (Выполнение, Защита)</option>
-            <option value="prac">Практики (ДЗ, Выполнение, Сдано)</option>
-            <option value="irz">ИРЗ (Решение, Оформление, Защита)</option>
-            <option value="kp">Курсовой проект (ТЗ, Расчёт, Отчёт, Защита)</option>
-            <option value="simple">Зачёт / Посещения (Сдано)</option>
-          </select>
-        </div>
-        <div>
-          <label class="block text-xs font-medium text-slate-500 mb-1">Название раздела</label>
-          <input id="cat-name" type="text" required value="Лабораторные работы"
+          <label class="block text-xs font-medium text-slate-500 mb-1">Короткое название (заголовок колонки)</label>
+          <input id="subj-short" type="text" required placeholder="ТОР"
             class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
         </div>
         <div>
-          <label class="block text-xs font-medium text-slate-500 mb-1">Этапы (через запятую)</label>
-          <input id="cat-stages" type="text" required value="ДЗ, Выполнение, Защита"
-            class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
-        </div>
-        <div>
-          <label class="block text-xs font-medium text-slate-500 mb-1">Количество работ (создать сразу)</label>
-          <input id="cat-count" type="number" min="1" max="30" value="4"
+          <label class="block text-xs font-medium text-slate-500 mb-1">Полное название</label>
+          <input id="subj-name" type="text" required placeholder="Теоретические основы радиотехники - 2"
             class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
         </div>
         <div class="flex justify-end gap-2 pt-2">
-          <button type="button" data-close="category-modal" class="px-4 py-2 rounded-xl text-sm border border-slate-200 dark:border-slate-700">Отмена</button>
-          <button type="submit" class="px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700">Добавить</button>
+          <button type="button" data-close="subject-modal" class="px-4 py-2 rounded-xl text-sm border border-slate-200 dark:border-slate-700">Отмена</button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700">Сохранить</button>
         </div>
       </form>
     </div>
@@ -269,144 +301,99 @@
       setDoc
     } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
-    // Конфигурация вашего проекта Firebase (DEADline)
-    const firebaseConfig = {
+   const firebaseConfig = {
   apiKey: "AIzaSyCwZGRS_oFCcgNj71LTlerIoFxOa02UvPw",
   authDomain: "deadline-a9580.firebaseapp.com",
+  databaseURL: "https://deadline-a9580-default-rtdb.europe-west1.firebasedatabase.app",
   projectId: "deadline-a9580",
   storageBucket: "deadline-a9580.firebasestorage.app",
   messagingSenderId: "248970818138",
   appId: "1:248970818138:web:59a2704a59b2be7a645e63",
   measurementId: "G-BGQ78Z57WS"
-
 };
 
-    const APP_ID = firebaseConfig.projectId;
-    const LOCAL_KEY = "deadline_demo_state_v1";
 
-    let auth = null;
-    let db = null;
-    let currentUser = null;
-    let isDemo = false;
-    let saveTimer = null;
-    let activeFilter = "all";
-    let searchQuery = "";
+    const APP_ID = firebaseConfig.projectId;
+    const LOCAL_KEY = "deadline_debts_v2";
+
+    let auth = null, db = null, currentUser = null, isDemo = false, saveTimer = null;
+    let activeView = "board";
+    let onlyDebts = false;
+    let doneFilterSubj = "all";
     let state = null;
 
     const uid = () => Math.random().toString(36).slice(2, 10);
-
-    function makeWorks(prefix, count, stages) {
-      return Array.from({ length: count }, (_, i) => ({
-        id: uid(),
-        title: `${prefix} ${i + 1}`,
-        deadline: "",
-        note: "",
-        done: Object.fromEntries(stages.map(s => [s, false]))
-      }));
-    }
+    const $ = id => document.getElementById(id);
 
     function getDefaultState() {
       return {
+        schemaVersion: 2,
         theme: "light",
         subjects: [
-          {
-            id: uid(),
-            short: "УСВЧиА",
-            name: "Устройства СВЧ и антенны",
-            note: "",
-            categories: [
-              { id: uid(), name: "Лабораторные работы", stages: ["ДЗ", "Выполнение", "Защита"], works: makeWorks("ЛР", 4, ["ДЗ", "Выполнение", "Защита"]) },
-              { id: uid(), name: "Практики", stages: ["Выполнение", "Сдано"], works: makeWorks("ПР", 2, ["Выполнение", "Сдано"]) }
-            ]
-          },
-          {
-            id: uid(),
-            short: "МСиС",
-            name: "Метрология, стандартизация и сертификация",
-            note: "",
-            categories: [
-              { id: uid(), name: "Лабораторные работы", stages: ["Выполнение", "Защита"], works: makeWorks("ЛР", 4, ["Выполнение", "Защита"]) }
-            ]
-          },
-          {
-            id: uid(),
-            short: "МУЦОС",
-            name: "Методы и устройства цифровой обработки сигналов",
-            note: "",
-            categories: [
-              { id: uid(), name: "Лабораторные работы", stages: ["ДЗ", "Выполнение", "Защита"], works: makeWorks("ЛР", 4, ["ДЗ", "Выполнение", "Защита"]) },
-              { id: uid(), name: "ИРЗ", stages: ["Решение", "Оформление", "Защита"], works: makeWorks("ИРЗ", 1, ["Решение", "Оформление", "Защита"]) }
-            ]
-          },
-          {
-            id: uid(),
-            short: "Схемотехника",
-            name: "Схемотехника - 2",
-            note: "",
-            categories: [
-              { id: uid(), name: "Лабораторные работы", stages: ["ДЗ", "Выполнение", "Защита"], works: makeWorks("ЛР", 4, ["ДЗ", "Выполнение", "Защита"]) }
-            ]
-          },
-          {
-            id: uid(),
-            short: "ТОР",
-            name: "Теоретические основы радиотехники - 2",
-            note: "",
-            categories: [
-              { id: uid(), name: "Лабораторные работы", stages: ["ДЗ", "Выполнение", "Защита"], works: makeWorks("ЛР", 4, ["ДЗ", "Выполнение", "Защита"]) },
-              { id: uid(), name: "ИРЗ", stages: ["Решение", "Защита"], works: makeWorks("ИРЗ", 2, ["Решение", "Защита"]) }
-            ]
-          },
-          {
-            id: uid(),
-            short: "ОКПиМРЭС",
-            name: "Основы компьютерного проектирования и моделирования радиоэлектронных средств",
-            note: "",
-            categories: [
-              { id: uid(), name: "Лабораторные работы", stages: ["Выполнение", "Защита"], works: makeWorks("ЛР", 4, ["Выполнение", "Защита"]) }
-            ]
-          },
-          {
-            id: uid(),
-            short: "Проектный курс",
-            name: "Проектный курс - 5",
-            note: "Включает курсовой проект",
-            categories: [
-              { id: uid(), name: "Курсовой проект", stages: ["ТЗ", "Модель", "Отчёт", "Защита"], works: makeWorks("КП", 1, ["ТЗ", "Модель", "Отчёт", "Защита"]) }
-            ]
-          },
-          {
-            id: uid(),
-            short: "Иностранный язык",
-            name: "Иностранный язык для деловой коммуникации - 1",
-            note: "",
-            categories: [
-              { id: uid(), name: "Практики", stages: ["ДЗ", "Сдано"], works: makeWorks("Занятие", 4, ["ДЗ", "Сдано"]) }
-            ]
-          },
-          {
-            id: uid(),
-            short: "Физкультура",
-            name: "Дисциплины по физической культуре и спорту (ИРТСУ, осенний семестр)",
-            note: "Понедельник, 13:45",
-            categories: [
-              { id: uid(), name: "Зачёт", stages: ["Посещения", "Сдано"], works: [{ id: uid(), title: "Осенний семестр", deadline: "", note: "", done: { "Посещения": false, "Сдано": false } }] }
-            ]
-          },
-          {
-            id: uid(),
-            short: "Военная подготовка",
-            name: "Военная подготовка (осенний семестр)",
-            note: "",
-            categories: [
-              { id: uid(), name: "Контроль", stages: ["Выполнение", "Сдано"], works: [{ id: uid(), title: "Зачёт", deadline: "", note: "", done: { "Выполнение": false, "Сдано": false } }] }
-            ]
-          }
-        ]
+          { id: "usvch", short: "УСВЧиА", name: "Устройства СВЧ и антенны" },
+          { id: "msis", short: "МСиС", name: "Метрология, стандартизация и сертификация" },
+          { id: "mucos", short: "МУЦОС", name: "Методы и устройства цифровой обработки сигналов" },
+          { id: "tor", short: "ТОР", name: "Теоретические основы радиотехники - 2" },
+          { id: "circuit", short: "Схемотехника", name: "Схемотехника - 2" },
+          { id: "okpimres", short: "ОКПиМРЭС", name: "Основы компьютерного проектирования и моделирования РЭС" },
+          { id: "proj", short: "Проектный курс", name: "Проектный курс - 5 (КП)" },
+          { id: "lang", short: "Иностр. язык", name: "Иностранный язык для деловой коммуникации - 1" },
+          { id: "pe", short: "Физкультура", name: "Физическая культура и спорт (Пн 13:45)" },
+          { id: "mil", short: "Военная подг.", name: "Военная подготовка (осенний семестр)" }
+        ],
+        works: []
       };
     }
 
-    // Init Firebase
+    function normalizeState(raw) {
+      if (!raw || typeof raw !== "object") return getDefaultState();
+      if (raw.schemaVersion === 2 && Array.isArray(raw.subjects) && Array.isArray(raw.works)) {
+        return raw;
+      }
+      // Мягкая миграция со старой версии: сохраняем дисциплины, убираем «фантомные» работы
+      const base = getDefaultState();
+      if (Array.isArray(raw.subjects) && raw.subjects.length) {
+        base.subjects = raw.subjects.map(s => ({
+          id: s.id || uid(),
+          short: s.short || s.name.slice(0, 14),
+          name: s.name || "Предмет"
+        }));
+      }
+      base.theme = raw.theme || "light";
+      return base;
+    }
+
+    function fmtDateTime(iso) {
+      if (!iso) return "—";
+      const d = new Date(iso);
+      if (isNaN(d)) return "—";
+      return d.toLocaleString("ru-RU", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+    }
+
+    function fmtDuration(startIso, endIso) {
+      const ms = new Date(endIso) - new Date(startIso);
+      if (!isFinite(ms) || ms < 0) return "—";
+      const totalMins = Math.floor(ms / 60000);
+      const days = Math.floor(totalMins / 1440);
+      const hours = Math.floor((totalMins % 1440) / 60);
+      const mins = totalMins % 60;
+      if (days > 0) return `${days} дн. ${hours} ч.`;
+      if (hours > 0) return `${hours} ч. ${mins} мин.`;
+      return `${Math.max(1, mins)} мин.`;
+    }
+
+    function toLocalInputValue(date = new Date()) {
+      const pad = n => String(n).padStart(2, "0");
+      return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+    }
+
+    function escapeHtml(str = "") {
+      return String(str).replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    // Firebase init
     try {
       const app = initializeApp(firebaseConfig);
       auth = getAuth(app);
@@ -415,17 +402,9 @@
       console.error("Firebase init error:", e);
     }
 
-    const $ = id => document.getElementById(id);
-
     function setSyncStatus(mode, text) {
-      const el = $("sync-status");
-      const dotColors = {
-        saved: "bg-emerald-500",
-        syncing: "bg-amber-500 animate-pulse",
-        error: "bg-rose-500",
-        demo: "bg-sky-500"
-      };
-      el.innerHTML = `<span class="w-2 h-2 rounded-full ${dotColors[mode] || 'bg-slate-400'}"></span><span>${text}</span>`;
+      const colors = { saved: "bg-emerald-500", syncing: "bg-amber-500 animate-pulse", error: "bg-rose-500", demo: "bg-sky-500" };
+      $("sync-status").innerHTML = `<span class="w-2 h-2 rounded-full ${colors[mode] || 'bg-slate-400'}"></span><span>${text}</span>`;
     }
 
     function applyTheme(theme) {
@@ -439,7 +418,7 @@
       if (isDemo || !currentUser || !db) {
         try {
           localStorage.setItem(LOCAL_KEY, JSON.stringify(state));
-          setSyncStatus("demo", "Демо-режим (сохранено локально)");
+          setSyncStatus("demo", "Демо-режим (локально)");
         } catch {}
         return;
       }
@@ -451,29 +430,31 @@
           await setDoc(ref, { ...state, updatedAt: Date.now() });
           setSyncStatus("saved", "Сохранено в облаке");
         } catch (err) {
-          console.error("Save error:", err);
-          setSyncStatus("error", "Ошибка сохранения (проверь Rules)");
+          console.error(err);
+          setSyncStatus("error", "Ошибка сохранения");
         }
-      }, 500);
+      }, 400);
     }
 
     async function loadUserData(user) {
-      setSyncStatus("syncing", "Загрузка данных...");
+      setSyncStatus("syncing", "Загрузка...");
       try {
         const ref = doc(db, "artifacts", APP_ID, "users", user.uid, "checklist", "main");
         const snap = await getDoc(ref);
         if (snap.exists()) {
-          state = snap.data();
-          if (!Array.isArray(state.subjects)) state.subjects = [];
+          state = normalizeState(snap.data());
+          if (snap.data().schemaVersion !== 2) {
+            await setDoc(ref, { ...state, updatedAt: Date.now() });
+          }
         } else {
           state = getDefaultState();
           await setDoc(ref, { ...state, updatedAt: Date.now() });
         }
         setSyncStatus("saved", "Сохранено в облаке");
       } catch (err) {
-        console.error("Load error:", err);
+        console.error(err);
         state = getDefaultState();
-        setSyncStatus("error", "Ошибка загрузки из Firestore");
+        setSyncStatus("error", "Ошибка загрузки");
       }
       applyTheme(state.theme || "light");
       render();
@@ -484,7 +465,7 @@
       currentUser = null;
       try {
         const raw = localStorage.getItem(LOCAL_KEY);
-        state = raw ? JSON.parse(raw) : getDefaultState();
+        state = raw ? normalizeState(JSON.parse(raw)) : getDefaultState();
       } catch {
         state = getDefaultState();
       }
@@ -497,236 +478,346 @@
       render();
     }
 
-    function getSubjectStats(subj) {
-      let total = 0, done = 0, deadlines = 0;
-      for (const cat of subj.categories || []) {
-        for (const w of cat.works || []) {
-          let wTotal = cat.stages.length;
-          let wDone = 0;
-          for (const s of cat.stages) {
-            total++;
-            if (w.done && w.done[s]) { done++; wDone++; }
-          }
-          if (w.deadline && wDone < wTotal) deadlines++;
-        }
-      }
-      const pct = total ? Math.round((done / total) * 100) : 0;
-      return { total, done, pct, deadlines };
-    }
-
-    function escapeHtml(str = "") {
-      return String(str).replace(/[&<>"']/g, m => ({
-        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-      }[m]));
+    function isWorkDone(w) {
+      return !!w.completedAt || (w.stages.length > 0 && w.stages.every(s => !!s.closedAt));
     }
 
     function render() {
       if (!state) return;
 
-      // Global stats
-      let gTotal = 0, gDone = 0, gClosed = 0, gDeadlines = 0;
-      for (const s of state.subjects) {
-        const st = getSubjectStats(s);
-        gTotal += st.total;
-        gDone += st.done;
-        gDeadlines += st.deadlines;
-        if (st.total > 0 && st.done === st.total) gClosed++;
-      }
-      const gPct = gTotal ? Math.round((gDone / gTotal) * 100) : 0;
-      $("stat-percent").textContent = `${gPct}%`;
-      $("stat-bar").style.width = `${gPct}%`;
-      $("stat-stages").textContent = `${gDone} / ${gTotal}`;
-      $("stat-subjects").textContent = `${gClosed} / ${state.subjects.length}`;
-      $("stat-deadlines").textContent = gDeadlines;
+      const activeWorks = state.works.filter(w => !isWorkDone(w));
+      const doneWorks = state.works.filter(w => isWorkDone(w)).sort((a, b) => new Date(b.completedAt) - new Date(a.completedAt));
+      const openStagesCount = activeWorks.reduce((sum, w) => sum + w.stages.filter(s => !s.closedAt).length, 0);
 
-      // Filter subjects
-      const q = searchQuery.trim().toLowerCase();
-      const filtered = state.subjects.filter(subj => {
-        const st = getSubjectStats(subj);
-        if (activeFilter === "done" && !(st.total > 0 && st.done === st.total)) return false;
-        if (activeFilter === "todo" && st.done > 0) return false;
-        if (activeFilter === "active" && (st.done === 0 || st.done === st.total)) return false;
-        if (!q) return true;
-        if (subj.name.toLowerCase().includes(q) || (subj.short || "").toLowerCase().includes(q)) return true;
-        return (subj.categories || []).some(c =>
-          c.name.toLowerCase().includes(q) ||
-          (c.works || []).some(w => w.title.toLowerCase().includes(q))
-        );
-      });
+      // Badges & pills
+      $("stat-debts").textContent = activeWorks.length;
+      $("stat-open-stages").textContent = openStagesCount;
+      $("tab-debts-badge").textContent = activeWorks.length;
+      $("tab-done-badge").textContent = doneWorks.length;
+      $("mob-debts-badge").textContent = activeWorks.length;
+      $("mob-done-badge").textContent = doneWorks.length;
 
-      const container = $("subjects-container");
-      if (!filtered.length) {
-        container.innerHTML = `<div class="col-span-full text-center py-12 text-slate-400 text-sm">Ничего не найдено</div>`;
+      const badgeCls = activeWorks.length === 0
+        ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
+        : "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300";
+      $("tab-debts-badge").className = `px-1.5 rounded-full text-[10px] ${badgeCls}`;
+
+      const dotEl = $("debt-summary-pill").querySelector("span:first-child");
+      dotEl.className = `w-2.5 h-2.5 rounded-full ${activeWorks.length === 0 ? "bg-emerald-500" : "bg-amber-500"}`;
+
+      renderBoard(activeWorks);
+      renderCompleted(doneWorks);
+    }
+
+    function renderBoard(activeWorks) {
+      const container = $("columns-container");
+      const visibleSubjects = onlyDebts
+        ? state.subjects.filter(s => activeWorks.some(w => w.subjectId === s.id))
+        : state.subjects;
+
+      if (!visibleSubjects.length) {
+        container.innerHTML = `
+          <div class="w-full py-16 text-center bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700">
+            <div class="text-2xl mb-1">🎉</div>
+            <div class="font-bold text-sm">Долгов нет — все колонки пусты!</div>
+            <div class="text-xs text-slate-500 mt-1">Отключите фильтр «Только с долгами» или нажмите «+ Начать работу».</div>
+          </div>`;
         return;
       }
 
-      container.innerHTML = filtered.map(subj => {
-        const st = getSubjectStats(subj);
-        const badgeColor = st.pct === 100
-          ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
-          : st.pct > 0
-            ? "bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300"
-            : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400";
+      container.innerHTML = visibleSubjects.map(subj => {
+        const subjWorks = activeWorks
+          .filter(w => w.subjectId === subj.id)
+          .sort((a, b) => new Date(a.startedAt) - new Date(b.startedAt));
+        const hasDebt = subjWorks.length > 0;
 
-        const catsHtml = (subj.categories || []).map(cat => `
-          <div class="border-t border-slate-100 dark:border-slate-800 pt-3 mt-3 first:border-t-0 first:pt-0 first:mt-0">
-            <div class="flex items-center justify-between gap-2 mb-2">
-              <div class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">${escapeHtml(cat.name)}</div>
-              <div class="flex items-center gap-1.5">
-                <button data-act="add-work" data-subj="${subj.id}" data-cat="${cat.id}" class="text-[11px] px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition">+ Работа</button>
-                <button data-act="del-cat" data-subj="${subj.id}" data-cat="${cat.id}" title="Удалить раздел" class="text-[11px] px-1.5 py-0.5 rounded-md text-slate-400 hover:text-rose-600 transition">✕</button>
-              </div>
-            </div>
-            <div class="space-y-1.5">
-              ${(cat.works || []).map(w => `
-                <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 dark:bg-slate-800/60 rounded-xl px-2.5 py-2">
-                  <div class="flex items-center gap-2 min-w-0">
-                    <span class="text-sm font-medium truncate">${escapeHtml(w.title)}</span>
-                    <input type="date" value="${w.deadline || ""}" data-act="set-deadline" data-subj="${subj.id}" data-cat="${cat.id}" data-work="${w.id}"
-                      title="Дедлайн"
-                      class="text-[11px] bg-transparent border border-slate-200 dark:border-slate-700 rounded-md px-1.5 py-0.5 text-slate-500 dark:text-slate-400 focus:outline-none focus:border-indigo-500" />
+        const worksHtml = subjWorks.length
+          ? subjWorks.map(w => {
+              const remaining = w.stages.filter(s => !s.closedAt).map(s => s.name);
+              const closedStages = w.stages.filter(s => s.closedAt);
+              return `
+                <div class="bg-slate-50 dark:bg-slate-800/70 rounded-xl border border-slate-200/80 dark:border-slate-700/80 p-3 space-y-2.5">
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0">
+                      <div class="font-bold text-sm leading-tight truncate">${escapeHtml(w.title)}</div>
+                      <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                        Начата: ${fmtDateTime(w.startedAt)}
+                      </div>
+                    </div>
+                    <button data-act="del-work" data-id="${w.id}" title="Удалить работу" class="text-slate-400 hover:text-rose-500 text-xs px-1">✕</button>
                   </div>
-                  <div class="flex flex-wrap items-center gap-1">
-                    ${cat.stages.map(stage => {
-                      const checked = !!(w.done && w.done[stage]);
+
+                  ${w.note ? `<div class="text-[11px] text-slate-600 dark:text-slate-300 bg-white/70 dark:bg-slate-900/50 rounded-lg px-2 py-1">${escapeHtml(w.note)}</div>` : ""}
+
+                  <div class="text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+                    Осталось: ${escapeHtml(remaining.join(" + "))}
+                  </div>
+
+                  <div class="flex flex-wrap gap-1.5">
+                    ${w.stages.map(s => {
+                      const done = !!s.closedAt;
                       return `
-                        <button type="button"
-                          data-act="toggle-stage"
-                          data-subj="${subj.id}" data-cat="${cat.id}" data-work="${w.id}" data-stage="${escapeHtml(stage)}"
-                          class="stage-chip text-[11px] font-medium px-2 py-1 rounded-lg border ${
-                            checked
-                              ? 'bg-emerald-600 border-emerald-600 text-white'
-                              : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-indigo-400'
+                        <button data-act="toggle-stage" data-id="${w.id}" data-stage="${escapeHtml(s.name)}"
+                          class="stage-btn text-[11px] font-medium px-2.5 py-1 rounded-lg border ${
+                            done
+                              ? 'bg-emerald-600 border-emerald-600 text-white line-through opacity-80'
+                              : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-600 hover:border-indigo-500'
                           }">
-                          ${checked ? '✓ ' : ''}${escapeHtml(stage)}
+                          ${done ? '✓ ' : ''}${escapeHtml(s.name)}
                         </button>
                       `;
                     }).join("")}
-                    <button data-act="del-work" data-subj="${subj.id}" data-cat="${cat.id}" data-work="${w.id}" title="Удалить работу"
-                      class="ml-0.5 text-[11px] text-slate-400 hover:text-rose-500 px-1">✕</button>
                   </div>
+
+                  ${closedStages.length ? `
+                    <div class="pt-1.5 border-t border-slate-200/70 dark:border-slate-700/60 space-y-0.5">
+                      ${closedStages.map(s => `
+                        <div class="text-[10px] text-emerald-700 dark:text-emerald-400">
+                          ✓ ${escapeHtml(s.name)}: ${fmtDateTime(s.closedAt)}
+                        </div>
+                      `).join("")}
+                    </div>
+                  ` : ""}
                 </div>
-              `).join("")}
+              `;
+            }).join("")
+          : `
+            <div class="py-8 px-3 text-center rounded-xl border border-dashed border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/40 dark:bg-emerald-950/20">
+              <div class="text-xs font-semibold text-emerald-700 dark:text-emerald-400">Долгов нет ✓</div>
+              <div class="text-[11px] text-slate-400 mt-0.5">Колонка пуста</div>
             </div>
-          </div>
-        `).join("");
+          `;
 
         return `
-          <article class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 card-shadow flex flex-col">
-            <div class="flex items-start justify-between gap-3">
+          <section class="w-[290px] sm:w-[305px] shrink-0 bg-white dark:bg-slate-900 rounded-2xl border ${
+            hasDebt ? 'border-amber-200 dark:border-amber-900/70' : 'border-slate-200 dark:border-slate-800'
+          } p-3.5 card-shadow flex flex-col gap-3">
+            <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
-                <div class="flex items-center gap-2 flex-wrap">
-                  ${subj.short ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">${escapeHtml(subj.short)}</span>` : ""}
-                  <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md ${badgeColor}">${st.pct}% (${st.done}/${st.total})</span>
+                <div class="flex items-center gap-2">
+                  <h3 class="font-bold text-sm truncate">${escapeHtml(subj.short)}</h3>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
+                    hasDebt
+                      ? 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300'
+                      : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
+                  }">${subjWorks.length} ${subjWorks.length === 1 ? 'долг' : (subjWorks.length >= 2 && subjWorks.length <= 4 ? 'долга' : 'долгов')}</span>
                 </div>
-                <h2 class="text-base font-bold mt-1.5 leading-snug">${escapeHtml(subj.name)}</h2>
-                ${subj.note ? `<p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">${escapeHtml(subj.note)}</p>` : ""}
+                <p class="text-[11px] text-slate-400 truncate mt-0.5" title="${escapeHtml(subj.name)}">${escapeHtml(subj.name)}</p>
               </div>
-              <div class="flex items-center gap-1 shrink-0">
-                <button data-act="edit-subj" data-subj="${subj.id}" title="Редактировать" class="w-7 h-7 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-xs">✎</button>
-                <button data-act="del-subj" data-subj="${subj.id}" title="Удалить предмет" class="w-7 h-7 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/50 text-slate-400 hover:text-rose-600 text-xs">🗑</button>
+              <div class="flex items-center gap-0.5 shrink-0">
+                <button data-act="edit-subj" data-id="${subj.id}" title="Изменить" class="w-6 h-6 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 text-[11px]">✎</button>
+                <button data-act="del-subj" data-id="${subj.id}" title="Удалить" class="w-6 h-6 rounded-md hover:bg-rose-50 dark:hover:bg-rose-950/50 text-slate-400 hover:text-rose-500 text-[11px]">✕</button>
               </div>
             </div>
 
-            <div class="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full mt-3 overflow-hidden">
-              <div class="h-full ${st.pct === 100 ? 'bg-emerald-500' : 'bg-indigo-600'} rounded-full transition-all duration-300" style="width:${st.pct}%"></div>
+            <div class="space-y-2.5">${worksHtml}</div>
+
+            <button data-act="start-work" data-subj="${subj.id}"
+              class="w-full py-2 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 hover:border-indigo-500 hover:text-indigo-600 dark:hover:text-indigo-400 text-xs font-medium text-slate-500 dark:text-slate-400 transition">
+              + Начать работу
+            </button>
+          </section>
+        `;
+      }).join("");
+    }
+
+    function renderCompleted(doneWorks) {
+      // Update subject filter select
+      const sel = $("done-filter-subject");
+      const currentVal = doneFilterSubj;
+      sel.innerHTML = `<option value="all">Все дисциплины</option>` +
+        state.subjects.map(s => `<option value="${s.id}">${escapeHtml(s.short)}</option>`).join("");
+      sel.value = state.subjects.some(s => s.id === currentVal) ? currentVal : "all";
+
+      const filtered = sel.value === "all" ? doneWorks : doneWorks.filter(w => w.subjectId === sel.value);
+
+      // Stats
+      $("done-stat-count").textContent = filtered.length;
+      const durations = filtered.map(w => new Date(w.completedAt) - new Date(w.startedAt)).filter(ms => isFinite(ms) && ms >= 0);
+      if (durations.length) {
+        const avgMs = durations.reduce((a, b) => a + b, 0) / durations.length;
+        const minMs = Math.min(...durations);
+        $("done-stat-avg").textContent = fmtDuration(0, avgMs);
+        $("done-stat-fast").textContent = fmtDuration(0, minMs);
+      } else {
+        $("done-stat-avg").textContent = "—";
+        $("done-stat-fast").textContent = "—";
+      }
+      $("done-stat-stages").textContent = filtered.reduce((sum, w) => sum + w.stages.length, 0);
+
+      const container = $("completed-container");
+      if (!filtered.length) {
+        container.innerHTML = `
+          <div class="text-center py-14 bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 text-sm text-slate-400">
+            Пока нет закрытых работ. Как только отметите все этапы работы на доске, она появится здесь со всеми датами.
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(w => {
+        const subj = state.subjects.find(s => s.id === w.subjectId);
+        return `
+          <article class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 card-shadow">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800">${escapeHtml(subj ? subj.short : "Удалена")}</span>
+                  <h3 class="font-bold text-sm">${escapeHtml(w.title)}</h3>
+                  <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+                    За ${fmtDuration(w.startedAt, w.completedAt)}
+                  </span>
+                </div>
+                <div class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                  Начата: <strong>${fmtDateTime(w.startedAt)}</strong> → Закрыта: <strong>${fmtDateTime(w.completedAt)}</strong>
+                </div>
+              </div>
+              <div class="flex items-center gap-2">
+                <button data-act="reopen-work" data-id="${w.id}" class="text-[11px] px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">
+                  Вернуть в долги
+                </button>
+                <button data-act="del-work" data-id="${w.id}" class="text-[11px] px-2 py-1 rounded-lg text-slate-400 hover:text-rose-500">✕</button>
+              </div>
             </div>
 
-            <div class="mt-4 flex-1">${catsHtml || `<div class="text-xs text-slate-400 py-2">Пока нет разделов работ</div>`}</div>
-
-            <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800">
-              <button data-act="open-cat-modal" data-subj="${subj.id}"
-                class="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline">
-                + Добавить раздел (лабы, практики, ИРЗ...)
-              </button>
+            <div class="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 flex flex-wrap gap-2">
+              ${w.stages.map(s => `
+                <span class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                  ✓ <strong>${escapeHtml(s.name)}</strong>: ${fmtDateTime(s.closedAt)}
+                </span>
+              `).join("")}
             </div>
           </article>
         `;
       }).join("");
     }
 
-    // Event delegation on subjects grid
-    $("subjects-container").addEventListener("click", (e) => {
-      const btn = e.target.closest("[data-act]");
-      if (!btn) return;
-      const { act, subj: sId, cat: cId, work: wId, stage } = btn.dataset;
-      const subj = state.subjects.find(s => s.id === sId);
-      if (!subj) return;
+    function openWorkModal(subjId = "") {
+      const sel = $("work-subj");
+      sel.innerHTML = state.subjects.map(s => `<option value="${s.id}">${escapeHtml(s.short)} — ${escapeHtml(s.name)}</option>`).join("");
+      if (subjId && state.subjects.some(s => s.id === subjId)) sel.value = subjId;
+      $("work-title").value = "";
+      $("work-note").value = "";
+      $("work-started").value = toLocalInputValue(new Date());
+      $("work-stages").value = $("work-preset").value;
+      $("work-modal").classList.remove("hidden");
+      setTimeout(() => $("work-title").focus(), 50);
+    }
 
-      if (act === "toggle-stage") {
-        const cat = subj.categories.find(c => c.id === cId);
-        const work = cat?.works.find(w => w.id === wId);
-        if (!work) return;
-        work.done = work.done || {};
-        work.done[stage] = !work.done[stage];
+    function setView(view) {
+      activeView = view;
+      $("view-board").classList.toggle("hidden", view !== "board");
+      $("view-completed").classList.toggle("hidden", view !== "completed");
+      document.querySelectorAll(".view-tab").forEach(btn => {
+        const active = btn.dataset.view === view;
+        if (btn.closest("nav")) {
+          btn.className = `view-tab px-3.5 py-1.5 rounded-lg flex items-center gap-1.5 ${
+            active ? 'bg-white dark:bg-slate-900 shadow-sm text-slate-900 dark:text-white' : 'text-slate-500 dark:text-slate-400'
+          }`;
+        } else {
+          btn.className = `view-tab flex-1 py-1.5 rounded-lg text-xs font-semibold ${
+            active ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+          }`;
+        }
+      });
+    }
+
+    // Event delegation
+    document.addEventListener("click", (e) => {
+      const closeBtn = e.target.closest("[data-close]");
+      if (closeBtn) { $(closeBtn.dataset.close).classList.add("hidden"); return; }
+
+      const viewBtn = e.target.closest("[data-view]");
+      if (viewBtn) { setView(viewBtn.dataset.view); return; }
+
+      const btn = e.target.closest("[data-act]");
+      if (!btn || !state) return;
+      const { act, id, subj, stage } = btn.dataset;
+
+      if (act === "start-work") {
+        openWorkModal(subj);
+      } else if (act === "toggle-stage") {
+        const w = state.works.find(x => x.id === id);
+        if (!w) return;
+        const st = w.stages.find(s => s.name === stage);
+        if (!st) return;
+        const now = new Date().toISOString();
+        w.history = w.history || [];
+        if (st.closedAt) {
+          st.closedAt = null;
+          w.completedAt = null;
+          w.history.push({ time: now, event: `Открыт этап: ${st.name}` });
+        } else {
+          st.closedAt = now;
+          w.history.push({ time: now, event: `Закрыт этап: ${st.name}` });
+          if (w.stages.every(s => !!s.closedAt)) {
+            w.completedAt = now;
+            w.history.push({ time: now, event: "Работа полностью закрыта" });
+          }
+        }
         render();
         scheduleSave();
-      } else if (act === "add-work") {
-        const cat = subj.categories.find(c => c.id === cId);
-        if (!cat) return;
-        const num = cat.works.length + 1;
-        const title = prompt("Название новой работы:", `Работа ${num}`);
-        if (!title) return;
-        cat.works.push({
-          id: uid(),
-          title: title.trim(),
-          deadline: "",
-          note: "",
-          done: Object.fromEntries(cat.stages.map(s => [s, false]))
-        });
+      } else if (act === "reopen-work") {
+        const w = state.works.find(x => x.id === id);
+        if (!w) return;
+        w.completedAt = null;
+        if (w.stages.length) w.stages[w.stages.length - 1].closedAt = null;
+        w.history = w.history || [];
+        w.history.push({ time: new Date().toISOString(), event: "Возвращена в долги" });
         render();
         scheduleSave();
       } else if (act === "del-work") {
-        const cat = subj.categories.find(c => c.id === cId);
-        if (!cat) return;
-        cat.works = cat.works.filter(w => w.id !== wId);
-        render();
-        scheduleSave();
-      } else if (act === "del-cat") {
-        if (!confirm("Удалить этот раздел и все его работы?")) return;
-        subj.categories = subj.categories.filter(c => c.id !== cId);
-        render();
-        scheduleSave();
-      } else if (act === "del-subj") {
-        if (!confirm(`Удалить предмет «${subj.name}»?`)) return;
-        state.subjects = state.subjects.filter(s => s.id !== sId);
+        if (!confirm("Удалить эту работу?")) return;
+        state.works = state.works.filter(x => x.id !== id);
         render();
         scheduleSave();
       } else if (act === "edit-subj") {
-        $("subject-modal-title").textContent = "Редактировать предмет";
-        $("subj-id").value = subj.id;
-        $("subj-name").value = subj.name;
-        $("subj-short").value = subj.short || "";
-        $("subj-note").value = subj.note || "";
+        const s = state.subjects.find(x => x.id === id);
+        if (!s) return;
+        $("subject-modal-title").textContent = "Редактировать дисциплину";
+        $("subj-id").value = s.id;
+        $("subj-short").value = s.short;
+        $("subj-name").value = s.name;
         $("subject-modal").classList.remove("hidden");
-      } else if (act === "open-cat-modal") {
-        $("cat-subj-id").value = subj.id;
-        $("category-modal").classList.remove("hidden");
+      } else if (act === "del-subj") {
+        const s = state.subjects.find(x => x.id === id);
+        if (!s || !confirm(`Удалить дисциплину «${s.short}»?`)) return;
+        state.subjects = state.subjects.filter(x => x.id !== id);
+        state.works = state.works.filter(w => w.subjectId !== id);
+        render();
+        scheduleSave();
       }
     });
 
-    $("subjects-container").addEventListener("change", (e) => {
-      const el = e.target;
-      if (el.dataset.act === "set-deadline") {
-        const subj = state.subjects.find(s => s.id === el.dataset.subj);
-        const cat = subj?.categories.find(c => c.id === el.dataset.cat);
-        const work = cat?.works.find(w => w.id === el.dataset.work);
-        if (work) {
-          work.deadline = el.value;
-          render();
-          scheduleSave();
-        }
-      }
+    $("btn-quick-start").addEventListener("click", () => openWorkModal());
+    $("work-preset").addEventListener("change", (e) => { $("work-stages").value = e.target.value; });
+
+    $("work-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const subjectId = $("work-subj").value;
+      const title = $("work-title").value.trim();
+      const stageNames = $("work-stages").value.split(",").map(s => s.trim()).filter(Boolean);
+      const startedVal = $("work-started").value;
+      const startedAt = startedVal ? new Date(startedVal).toISOString() : new Date().toISOString();
+      const note = $("work-note").value.trim();
+      if (!subjectId || !title || !stageNames.length) return;
+
+      state.works.push({
+        id: uid(),
+        subjectId,
+        title,
+        note,
+        startedAt,
+        completedAt: null,
+        stages: stageNames.map(name => ({ name, closedAt: null })),
+        history: [{ time: startedAt, event: `Начата работа (${stageNames.join(", ")})` }]
+      });
+      $("work-modal").classList.add("hidden");
+      render();
+      scheduleSave();
     });
 
-    // Modals close
-    document.querySelectorAll("[data-close]").forEach(btn => {
-      btn.addEventListener("click", () => $(btn.dataset.close).classList.add("hidden"));
-    });
-
-    // Add subject
     $("btn-add-subject").addEventListener("click", () => {
-      $("subject-modal-title").textContent = "Новый предмет";
+      $("subject-modal-title").textContent = "Новая дисциплина";
       $("subject-form").reset();
       $("subj-id").value = "";
       $("subject-modal").classList.remove("hidden");
@@ -735,74 +826,23 @@
     $("subject-form").addEventListener("submit", (e) => {
       e.preventDefault();
       const id = $("subj-id").value;
-      const name = $("subj-name").value.trim();
       const short = $("subj-short").value.trim();
-      const note = $("subj-note").value.trim();
-      if (!name) return;
+      const name = $("subj-name").value.trim();
+      if (!short || !name) return;
       if (id) {
-        const subj = state.subjects.find(s => s.id === id);
-        if (subj) { subj.name = name; subj.short = short; subj.note = note; }
+        const s = state.subjects.find(x => x.id === id);
+        if (s) { s.short = short; s.name = name; }
       } else {
-        state.subjects.push({ id: uid(), name, short, note, categories: [] });
+        state.subjects.push({ id: uid(), short, name });
       }
       $("subject-modal").classList.add("hidden");
       render();
       scheduleSave();
     });
 
-    // Category presets
-    const presets = {
-      labs: { name: "Лабораторные работы", stages: "ДЗ, Выполнение, Защита", prefix: "ЛР" },
-      labs2: { name: "Лабораторные работы", stages: "Выполнение, Защита", prefix: "ЛР" },
-      prac: { name: "Практики", stages: "ДЗ, Выполнение, Сдано", prefix: "ПР" },
-      irz: { name: "ИРЗ", stages: "Решение, Оформление, Защита", prefix: "ИРЗ" },
-      kp: { name: "Курсовой проект", stages: "ТЗ, Расчёт, Отчёт, Защита", prefix: "КП" },
-      simple: { name: "Зачёт / Посещения", stages: "Сдано", prefix: "Зачёт" }
-    };
+    $("toggle-only-debts").addEventListener("change", (e) => { onlyDebts = e.target.checked; render(); });
+    $("done-filter-subject").addEventListener("change", (e) => { doneFilterSubj = e.target.value; render(); });
 
-    $("cat-preset").addEventListener("change", (e) => {
-      const p = presets[e.target.value];
-      if (!p) return;
-      $("cat-name").value = p.name;
-      $("cat-stages").value = p.stages;
-    });
-
-    $("category-form").addEventListener("submit", (e) => {
-      e.preventDefault();
-      const subj = state.subjects.find(s => s.id === $("cat-subj-id").value);
-      if (!subj) return;
-      const name = $("cat-name").value.trim();
-      const stages = $("cat-stages").value.split(",").map(s => s.trim()).filter(Boolean);
-      const count = Math.max(1, Math.min(30, parseInt($("cat-count").value, 10) || 1));
-      const p = presets[$("cat-preset").value];
-      const prefix = p ? p.prefix : "Работа";
-      if (!name || !stages.length) return;
-      subj.categories.push({ id: uid(), name, stages, works: makeWorks(prefix, count, stages) });
-      $("category-modal").classList.add("hidden");
-      render();
-      scheduleSave();
-    });
-
-    // Search & Filters
-    $("search-input").addEventListener("input", (e) => {
-      searchQuery = e.target.value;
-      render();
-    });
-
-    document.querySelectorAll(".filter-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        activeFilter = btn.dataset.filter;
-        document.querySelectorAll(".filter-btn").forEach(b => {
-          const active = b === btn;
-          b.className = `filter-btn px-3 py-1.5 rounded-lg whitespace-nowrap ${
-            active ? 'bg-white dark:bg-slate-900 shadow-sm font-semibold' : 'text-slate-600 dark:text-slate-400'
-          }`;
-        });
-        render();
-      });
-    });
-
-    // Theme
     $("btn-theme").addEventListener("click", () => {
       if (!state) return;
       state.theme = state.theme === "dark" ? "light" : "dark";
@@ -810,13 +850,12 @@
       scheduleSave();
     });
 
-    // Export / Import
     $("btn-export").addEventListener("click", () => {
       const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = "deadline-checklist.json";
+      a.download = "deadline-debts.json";
       a.click();
       URL.revokeObjectURL(url);
     });
@@ -827,14 +866,12 @@
       const reader = new FileReader();
       reader.onload = () => {
         try {
-          const parsed = JSON.parse(reader.result);
-          if (!Array.isArray(parsed.subjects)) throw new Error("Invalid format");
-          state = parsed;
+          state = normalizeState(JSON.parse(reader.result));
           applyTheme(state.theme || "light");
           render();
           scheduleSave();
         } catch {
-          alert("Неверный формат JSON-файла.");
+          alert("Неверный формат JSON.");
         }
       };
       reader.readAsText(file);
@@ -850,7 +887,6 @@
       $("auth-submit").textContent = reg ? "Создать аккаунт" : "Войти";
       $("auth-error").classList.add("hidden");
     }
-
     $("tab-login").addEventListener("click", () => setAuthMode(false));
     $("tab-register").addEventListener("click", () => setAuthMode(true));
 
@@ -863,21 +899,17 @@
     $("auth-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       if (!auth) return showAuthError("Firebase не инициализирован.");
-      const email = $("auth-email").value.trim();
-      const password = $("auth-password").value;
       $("auth-error").classList.add("hidden");
       try {
-        if (isRegisterMode) {
-          await createUserWithEmailAndPassword(auth, email, password);
-        } else {
-          await signInWithEmailAndPassword(auth, email, password);
-        }
+        const email = $("auth-email").value.trim();
+        const pass = $("auth-password").value;
+        if (isRegisterMode) await createUserWithEmailAndPassword(auth, email, pass);
+        else await signInWithEmailAndPassword(auth, email, pass);
       } catch (err) {
         const map = {
           "auth/invalid-credential": "Неверный email или пароль.",
           "auth/email-already-in-use": "Этот email уже зарегистрирован.",
-          "auth/weak-password": "Пароль должен быть не короче 6 символов.",
-          "auth/invalid-email": "Некорректный формат email."
+          "auth/weak-password": "Пароль должен быть не короче 6 символов."
         };
         showAuthError(map[err.code] || err.message);
       }
@@ -889,9 +921,7 @@
       try {
         await signInWithPopup(auth, new GoogleAuthProvider());
       } catch (err) {
-        showAuthError(err.code === "auth/unauthorized-domain"
-          ? "Домен не добавлен в Firebase Authentication → Settings → Authorized domains."
-          : err.message);
+        showAuthError(err.message);
       }
     });
 
